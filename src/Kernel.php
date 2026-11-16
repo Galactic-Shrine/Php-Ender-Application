@@ -32,7 +32,10 @@ class Kernel
             $this->Runtime->Boot(false);
             $Services = $this->Runtime->Services();
             $Services->Set(Configuration::class, $this->Configuration);
-            $Services->Set(Application::class, new Application($this->Report(...)));
+            $Console = new Application($this->Report(...));
+            $Console->Add(new AboutCommand($this->Configuration));
+            $Console->Add(new AssetInstallCommand($this->ProjectDirectory));
+            $Services->Set(Application::class, $Console);
             $BundleFile = $this->ProjectDirectory . '/config/bundles.php';
             $Bundles = is_file($BundleFile) ? $this->Loader->Read($BundleFile) : [];
             if (!is_array($Bundles)) { throw new \UnexpectedValueException('bundles.php must return a module map.'); }
