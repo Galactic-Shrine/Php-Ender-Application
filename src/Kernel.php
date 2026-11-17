@@ -5,10 +5,9 @@ namespace GalacticShrine\Ender\Application;
 use GalacticShrine\Ender\Console\Application;
 use GalacticShrine\Ender\Console\Output\OutputInterface;
 use GalacticShrine\Ender\DependencyInjection\Container;
-use GalacticShrine\Ender\DotEnv\DotEnv;
 use GalacticShrine\Ender\Runtime\Runtime;
 
-/** Shared application lifecycle for CLI, API and web applications. */
+/** Shared lifecycle: all application definitions come from one selected persisted store. */
 class Kernel
 {
     protected ?Runtime $Runtime = null;
@@ -23,33 +22,29 @@ class Kernel
     public function Boot(): void
     {
         if ($this->Runtime !== null) { return; }
-        (new DotEnv())->BootEnv($this->ProjectDirectory);
-        $Environment = $_SERVER['APP_ENV'] ?? $_ENV['APP_ENV'] ?? getenv('APP_ENV') ?: 'dev';
-        $this->Loader = new ConfigurationLoader($this->ProjectDirectory, $Environment);
-        $this->Configuration = $this->Loader->Packages();
+        $Bootstrap = Bootstrap::FromDirectory($this->ProjectDirectory);
+        $this->Loader = new ConfigurationLoader($this->ProjectDirectory, $Bootstrap->Environment);
+        $Storage = $Bootstrap->Open();
+        try { $this->Configuration = $this->Loader->Load($Storage->Store, $Bootstrap->Key); }
+        finally { $Storage->Close(); }
+        $Definitions = $this->Loader->Definitions();
         try {
             $this->Runtime = $this->CreateRuntime($this->Configuration);
             $this->Runtime->Boot(false);
             $Services = $this->Runtime->Services();
             $Services->Set(Configuration::class, $this->Configuration);
-            $Console = new Application($this->Report(...));
+            $Console = $this->ManagementConsole();
             $Console->Add(new AboutCommand($this->Configuration));
             $Console->Add(new AssetInstallCommand($this->ProjectDirectory));
             $Services->Set(Application::class, $Console);
-            $BundleFile = $this->ProjectDirectory . '/config/bundles.php';
-            $Bundles = is_file($BundleFile) ? $this->Loader->Read($BundleFile) : [];
-            if (!is_array($Bundles)) { throw new \UnexpectedValueException('bundles.php must return a module map.'); }
-            foreach ($Bundles as $Class => $Environments) {
-                if (!is_array($Environments)) { throw new \UnexpectedValueException('Module environments must be a map.'); }
-                if (($Environments[$Environment] ?? $Environments['all'] ?? false) !== true) { continue; }
+            ServiceLoader::Load($Definitions['services'], $Services, $this->Configuration);
+            foreach ($Definitions['modules'] as $Class => $Environments) {
+                if (($Environments[$Bootstrap->Environment] ?? $Environments['all'] ?? false) !== true) { continue; }
                 $Module = new $Class();
                 if (!$Module instanceof ModuleInterface) { throw new \UnexpectedValueException('Application modules must implement ModuleInterface.'); }
                 $Module->Register($Services, $this->Configuration);
             }
-            foreach (['services', 'services_' . $Environment] as $Name) {
-                $File = $this->Loader->Select($this->ProjectDirectory . '/config/' . $Name);
-                if ($File !== null) { $this->LoadServices($this->Loader->Read($File), $Services); }
-            }
+            foreach ($Definitions['commands'] as $Id) { $Console->Add($Services->Get($Id)); }
             $this->AfterBoot();
         } catch (\Throwable $Error) {
             $this->Terminate();
@@ -59,35 +54,29 @@ class Kernel
 
     protected function CreateRuntime(Configuration $Configuration): Runtime { return new Runtime($this->ProjectDirectory); }
     protected function AfterBoot(): void {}
-
-    private function LoadServices(mixed $Definitions, Container $Services): void
-    {
-        if ($Definitions instanceof \Closure) { $Definitions($Services, $this->Configuration); return; }
-        if (!is_array($Definitions)) { throw new \UnexpectedValueException('Services require a PHP closure or a declarative map.'); }
-        foreach ($Definitions as $Id => $Definition) {
-            if (!is_array($Definition) || !is_string($Definition['class'] ?? null)) {
-                throw new \UnexpectedValueException('Declarative services require a class and optional arguments.');
-            }
-            $Class = $Definition['class'];
-            $Arguments = $Definition['arguments'] ?? [];
-            if (!is_array($Arguments) || !array_is_list($Arguments)) { throw new \UnexpectedValueException('Service arguments must be a list.'); }
-            $Configuration = $this->Configuration;
-            $Services->Factory($Id, static fn (Container $Container): object => new $Class(...array_map(
-                static fn (mixed $Value): mixed => is_string($Value) && str_starts_with($Value, '@')
-                    ? $Container->Get(substr($Value, 1)) : $Configuration->Resolve($Value), $Arguments)));
-        }
-    }
-
     public function Services(): Container { $this->Boot(); return $this->Runtime->Services(); }
+
+    private function ManagementConsole(): Application
+    {
+        $Console = new Application($this->Report(...));
+        foreach (['init', 'status', 'export', 'import'] as $Operation) {
+            $Console->Add(new ConfigurationCommand($this->ProjectDirectory, $Operation));
+        }
+        return $Console;
+    }
 
     public function Console(array $Arguments, OutputInterface $Output): int
     {
         try {
+            $Name = $Arguments[0] ?? '';
+            if (str_starts_with($Name, 'config:') || ($Name === 'help' && str_starts_with($Arguments[1] ?? '', 'config:'))) {
+                return $this->ManagementConsole()->Run($Arguments, $Output);
+            }
             $this->Boot();
             return $this->Runtime->Services()->Get(Application::class)->Run($Arguments, $Output);
         } catch (\Throwable $Error) {
             $this->Report($Error);
-            $Output->Writeln('Application startup failed. See var/log/application.log.', true);
+            $Output->Writeln('Application startup failed. See var/log/application.log. Initialize configuration with config:init if needed.', true);
             return 1;
         } finally { $this->Terminate(); }
     }
@@ -103,7 +92,6 @@ class Kernel
     {
         $Directory = $this->ProjectDirectory . '/var/log';
         if (!is_dir($Directory)) { @mkdir($Directory, 0700, true); }
-        // Exception messages remain private, never sent in HTTP responses.
         error_log(date('c') . ' ' . $Error . "\n", 3, $Directory . '/application.log');
     }
 }

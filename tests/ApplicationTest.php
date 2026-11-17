@@ -2,24 +2,26 @@
 declare(strict_types=1);
 namespace GalacticShrine\Ender\Application\Tests;
 
-use GalacticShrine\Ender\Application\ApiKernel;
-use GalacticShrine\Ender\Application\Configuration;
-use GalacticShrine\Ender\Application\ConfigurationLoader;
-use GalacticShrine\Ender\Application\Kernel;
-use GalacticShrine\Ender\Application\ModuleInterface;
+use GalacticShrine\Ender\Application\{ApiKernel, Bootstrap, Configuration, ConfigurationDocument, ConfigurationLoader, Kernel, ModuleInterface};
 use GalacticShrine\Ender\Console\Output\BufferedOutput;
 use GalacticShrine\Ender\DependencyInjection\Container;
-use GalacticShrine\Ender\HttpFoundation\Request;
-use GalacticShrine\Ender\HttpFoundation\Response;
+use GalacticShrine\Ender\DoctrineDbal\ConnectionFactory;
+use GalacticShrine\Ender\HttpFoundation\{Request, Response};
 use GalacticShrine\Ender\Runtime\Runtime;
+use GalacticShrine\Ender\Storage\Exception\StorageConflictException;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
-final class TestController
+final class StoredController
 {
     public function __construct(private string $Greeting) {}
     public function Index(Request $Request, array $Parameters): Response { return new Response($this->Greeting . ' ' . $Parameters['name']); }
 }
-final class FailingModule implements ModuleInterface
+final class ControllerFactory
+{
+    public static function Create(string $Greeting): StoredController { return new StoredController($Greeting); }
+}
+final class FailingStoredModule implements ModuleInterface
 {
     public static bool $Terminated = false;
     public function Register(Container $Services, Configuration $Configuration): void
@@ -32,136 +34,224 @@ final class FailingModule implements ModuleInterface
 final class ApplicationTest extends TestCase
 {
     private string $Root;
-    private mixed $OldEnv;
+    private array $Environment;
+    private ?Bootstrap $Mysql = null;
+    private const VARIABLES = ['APP_ENV', 'ENDER_CONFIG_BACKEND', 'ENDER_CONFIG_PATH', 'ENDER_CONFIG_KEY',
+        'DB_HOST', 'DB_PORT', 'DB_NAME', 'DB_USER', 'DB_PASSWORD'];
 
     protected function setUp(): void
     {
-        $this->Root = sys_get_temp_dir() . '/ender-app-test-' . bin2hex(random_bytes(8));
+        $this->Root = sys_get_temp_dir() . '/ender-stored-config-' . bin2hex(random_bytes(8));
         mkdir($this->Root, 0700);
-        $this->OldEnv = [$_SERVER['APP_ENV'] ?? null, $_ENV['APP_ENV'] ?? null, getenv('APP_ENV')];
-        $_SERVER['APP_ENV'] = $_ENV['APP_ENV'] = 'test';
-        putenv('APP_ENV=test');
+        $this->Environment = [$_SERVER, $_ENV];
+        foreach (self::VARIABLES as $Name) { unset($_SERVER[$Name], $_ENV[$Name]); }
+        $_SERVER['APP_ENV'] = 'test';
+        $_SERVER['ENDER_CONFIG_BACKEND'] = 'json';
+        $_SERVER['ENDER_CONFIG_PATH'] = $this->Root . '/settings';
+        $_SERVER['ENDER_CONFIG_KEY'] = 'application';
     }
     protected function tearDown(): void
     {
-        foreach (['server', 'env'] as $Index => $Kind) {
-            if ($Kind === 'server') {
-                if ($this->OldEnv[$Index] === null) { unset($_SERVER['APP_ENV']); } else { $_SERVER['APP_ENV'] = $this->OldEnv[$Index]; }
-            } else {
-                if ($this->OldEnv[$Index] === null) { unset($_ENV['APP_ENV']); } else { $_ENV['APP_ENV'] = $this->OldEnv[$Index]; }
-            }
+        if ($this->Mysql !== null) {
+            $Connection = ConnectionFactory::Create($this->Mysql->ConnectionParameters());
+            try { $Connection->executeStatement('DELETE FROM ender_documents WHERE document_key = ?', [$this->Mysql->Key]); }
+            finally { $Connection->close(); }
         }
-        putenv($this->OldEnv[2] === false ? 'APP_ENV' : 'APP_ENV=' . $this->OldEnv[2]);
+        [$_SERVER, $_ENV] = $this->Environment;
+        // DBAL exception traces can retain PDO statements until cyclic garbage is collected.
+        gc_collect_cycles();
         foreach (new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator($this->Root, \FilesystemIterator::SKIP_DOTS),
             \RecursiveIteratorIterator::CHILD_FIRST) as $File) {
             $File->isDir() ? rmdir($File->getPathname()) : unlink($File->getPathname());
         }
         rmdir($this->Root);
     }
-    private function Write(string $Relative, string $Contents): void
-    {
-        $Path = $this->Root . '/' . $Relative;
-        if (!is_dir(dirname($Path))) { mkdir(dirname($Path), 0700, true); }
-        file_put_contents($Path, $Contents);
-    }
-    private function Php(string $Relative, array $Contents): void { $this->Write($Relative, '<?php return ' . var_export($Contents, true) . ';'); }
 
-    public function testPhpConfigurationEnvironmentOverrideAndListReplacement(): void
+    public static function Backends(): array { return [['json'], ['sqlite'], ['yaml']]; }
+    private function Select(string $Backend): Bootstrap
     {
-        $this->Php('config/packages/framework.php', ['framework' => ['name' => 'base', 'locales' => ['fr', 'en'], 'cache' => false]]);
-        $this->Php('config/packages/test/framework.php', ['framework' => ['name' => 'test', 'locales' => ['de']]]);
-        $Config = (new ConfigurationLoader($this->Root, 'test'))->Packages();
-        self::assertSame('test', $Config->Get('framework.name'));
-        self::assertSame(['de'], $Config->Get('framework.locales'));
-        self::assertFalse($Config->Get('framework.cache'));
-        self::assertSame('default', $Config->Get('missing', 'default'));
+        if ($Backend === 'yaml' && !extension_loaded('yaml')) { $this->markTestSkipped('Optional ext-yaml missing.'); }
+        if ($Backend === 'sqlite' && !extension_loaded('pdo_sqlite')) { $this->markTestSkipped('Optional pdo_sqlite missing.'); }
+        $_SERVER['ENDER_CONFIG_BACKEND'] = $Backend;
+        $_SERVER['ENDER_CONFIG_PATH'] = $this->Root . ($Backend === 'sqlite' ? '/settings/config.sqlite' : '/settings');
+        return Bootstrap::FromDirectory($this->Root);
     }
-    public function testEnvironmentAndProjectParametersResolveOnlyOnDemand(): void
+    private function Document(): array
     {
-        $Config = new Configuration(['file' => '%project_dir%/var/%environment%/data', 'secret' => '%env(ENDER_TEST_MISSING_ALPHA15)%'], $this->Root, 'test');
-        self::assertSame($this->Root . '/var/test/data', $Config->Get('file'));
-        $this->expectException(\RuntimeException::class);
-        $Config->Get('secret');
+        return ['schema' => 1, 'parameters' => ['framework' => ['name' => 'Stored app', 'locales' => ['fr', 'en']], 'greeting' => 'base'],
+            'modules' => [], 'services' => [StoredController::class => ['factory' => [ControllerFactory::class, 'Create'],
+                'arguments' => [['parameter' => 'greeting']]]], 'commands' => [],
+            'routes' => ['hello' => ['path' => '/hello/{name}', 'controller' => [StoredController::class, 'Index']]],
+            'environments' => ['test' => ['parameters' => ['greeting' => 'Bonjour', 'framework' => ['locales' => ['fr']]]]]];
     }
-    public function testAmbiguousConfigurationFilesAreRejected(): void
+    private function Seed(array $Document): string
     {
-        $this->Php('config/packages/framework.php', []);
-        $this->Write('config/packages/framework.yaml', "framework: {}\n");
-        $this->expectException(\LogicException::class);
-        (new ConfigurationLoader($this->Root, 'test'))->Packages();
+        $Path = $this->Root . '/initial.json';
+        file_put_contents($Path, json_encode($Document, JSON_THROW_ON_ERROR));
+        return $Path;
     }
-    public function testEnvironmentPathTraversalIsRejected(): void
+    private function Console(array $Arguments): array
     {
-        $this->expectException(\InvalidArgumentException::class);
-        new ConfigurationLoader($this->Root, '../outside');
+        $Output = new BufferedOutput();
+        $Code = (new Kernel($this->Root))->Console($Arguments, $Output);
+        return [$Code, $Output->GetStdout(), $Output->GetStderr()];
     }
-    public function testApiLoadsControllersRoutesAndServicesFromPhp(): void
+    private function Initialize(): void
     {
-        $this->Php('config/services.php', [TestController::class => ['class' => TestController::class, 'arguments' => ['Bonjour']]]);
-        $this->Php('config/routes.php', ['hello' => ['path' => '/hello/{name}', 'controller' => [TestController::class, 'Index']]]);
+        self::assertSame(0, $this->Console(['config:init', '--file=' . $this->Seed($this->Document()), '--execute'])[0]);
+        unlink($this->Root . '/initial.json');
+    }
+
+    #[DataProvider('Backends')]
+    public function testStoredParametersServicesRoutesAndEnvironmentAreAuthoritative(string $Backend): void
+    {
+        $Bootstrap = $this->Select($Backend);
+        $this->Initialize();
+        mkdir($this->Root . '/config', 0700);
+        file_put_contents($this->Root . '/config/services.php', '<?php throw new \RuntimeException("Legacy file executed");');
         $Kernel = new ApiKernel($this->Root);
         self::assertSame('Bonjour Luna', $Kernel->Handle(new Request('GET', '/hello/Luna'))->Content);
         self::assertSame(404, $Kernel->Handle(new Request('GET', '/missing'))->StatusCode);
         self::assertSame(405, $Kernel->Handle(new Request('POST', '/hello/Luna'))->StatusCode);
-    }
-    public function testYamlLoadsPackagesRoutesAndDeclarativeServices(): void
-    {
-        if (!extension_loaded('yaml')) { $this->markTestSkipped('Optional ext-yaml is missing.'); }
-        $this->Write('config/packages/framework.yaml', "framework:\n  name: YAML application\n");
-        $this->Write('config/services.yaml', TestController::class . ":\n  class: " . TestController::class . "\n  arguments: ['Bonjour YAML']\n");
-        $this->Write('config/routes.yaml', "hello:\n  path: '/hello/{name}'\n  controller: ['" . TestController::class . "', 'Index']\n");
-        self::assertSame('Bonjour YAML Luna', (new ApiKernel($this->Root))->Handle(new Request('GET', '/hello/Luna'))->Content);
-        self::assertSame('YAML application', (new ConfigurationLoader($this->Root, 'test'))->Packages()->Get('framework.name'));
-    }
-    public function testMissingYamlExtensionProducesAnExplicitError(): void
-    {
-        if (extension_loaded('yaml')) { $this->markTestSkipped('Absence-only test; YAML is installed.'); }
-        $this->Write('config/packages/framework.yaml', "framework: {}\n");
-        $this->expectExceptionMessage('optional ext-yaml');
-        (new ConfigurationLoader($this->Root, 'test'))->Packages();
-    }
-    public function testMultipleYamlDocumentsAreRejected(): void
-    {
-        if (!extension_loaded('yaml')) { $this->markTestSkipped('Optional ext-yaml is missing.'); }
-        $this->Write('config/packages/framework.yaml', "framework: {}\n---\nframework: {}\n");
-        $this->expectException(\RuntimeException::class);
-        (new ConfigurationLoader($this->Root, 'test'))->Packages();
-    }
-    public function testUnsafeYamlPhpDecodingIsRejectedBeforeParsing(): void
-    {
-        if (!extension_loaded('yaml')) { $this->markTestSkipped('Optional ext-yaml is missing.'); }
-        $this->Write('config/packages/framework.yaml', "framework: {}\n");
-        $Previous = ini_get('yaml.decode_php');
-        ini_set('yaml.decode_php', '1');
+        $Storage = $Bootstrap->Open();
         try {
-            $this->expectExceptionMessage('Disable yaml.decode_php');
-            (new ConfigurationLoader($this->Root, 'test'))->Packages();
-        } finally { ini_set('yaml.decode_php', $Previous); }
+            $Loader = new ConfigurationLoader($this->Root, 'test');
+            $Settings = $Loader->Load($Storage->Store, $Bootstrap->Key);
+            self::assertSame(['fr'], $Settings->Get('framework.locales'));
+            $Snapshot = $Storage->Store->Load($Bootstrap->Key);
+            $Updated = $Snapshot['data'];
+            $Updated['environments']['test']['parameters']['greeting'] = 'Changed';
+            $Updated['routes']['hello']['path'] = '/changed/{name}';
+            $Storage->Store->Save($Bootstrap->Key, $Snapshot['revision'], $Updated);
+        } finally { $Storage->Close(); }
+        self::assertSame(404, $Kernel->Handle(new Request('GET', '/hello/Luna'))->StatusCode);
+        self::assertSame('Changed Luna', $Kernel->Handle(new Request('GET', '/changed/Luna'))->Content);
     }
-    public function testStartupFailureReleasesRuntimeAndDoesNotExposeDetails(): void
+
+    #[DataProvider('Backends')]
+    public function testExplicitImportPreservesRevisionAndRejectsStaleOrInvalidWrites(string $Backend): void
     {
-        FailingModule::$Terminated = false;
-        $this->Php('config/bundles.php', [FailingModule::class => ['all' => true]]);
-        $Response = (new ApiKernel($this->Root))->Handle(new Request('GET', '/'));
+        $Bootstrap = $this->Select($Backend);
+        $this->Initialize();
+        $Document = $this->Document();
+        $Document['parameters']['framework']['name'] = 'Revised';
+        $Path = $this->Seed($Document);
+        self::assertSame(2, $this->Console(['config:import', '--file=' . $Path, '--expected-revision=1'])[0]);
+        self::assertSame(0, $this->Console(['config:import', '--file=' . $Path, '--expected-revision=1', '--execute'])[0]);
+        self::assertSame(1, $this->Console(['config:import', '--file=' . $Path, '--expected-revision=1', '--execute'])[0]);
+        self::assertSame(1, $this->Console(['config:init', '--file=' . $Path, '--execute'])[0]);
+        $Document['services']['invalid'] = ['class' => 'A', 'factory' => ['B', 'Make']];
+        $this->Seed($Document);
+        self::assertSame(1, $this->Console(['config:import', '--file=' . $Path, '--expected-revision=2', '--execute'])[0]);
+        $Storage = $Bootstrap->Open();
+        try { self::assertSame(2, $Storage->Store->Load($Bootstrap->Key)['revision']); }
+        finally { $Storage->Close(); }
+        self::assertStringContainsString('Revised', $this->Console(['about'])[1]);
+    }
+
+    public function testMissingStoreDoesNotFallBackToFilesOrCreateSqlite(): void
+    {
+        $Bootstrap = $this->Select('sqlite');
+        $this->Seed($this->Document());
+        mkdir($this->Root . '/config');
+        file_put_contents($this->Root . '/config/services.php', '<?php file_put_contents(__DIR__."/executed", "yes");');
+        $Response = (new ApiKernel($this->Root))->Handle(new Request('GET', '/hello/Luna'));
         self::assertSame(500, $Response->StatusCode);
+        self::assertFileDoesNotExist($Bootstrap->Path);
+        self::assertFileDoesNotExist($this->Root . '/config/executed');
+        self::assertStringNotContainsString($this->Root, $Response->Content);
+    }
+
+    public function testMysqlStoresAndReloadsCompleteConfiguration(): void
+    {
+        if (!getenv('ENDER_TEST_CONFIG_MYSQL_HOST')) { $this->markTestSkipped('Dedicated MySQL configuration test schema not supplied.'); }
+        $Database = getenv('ENDER_TEST_CONFIG_MYSQL_DATABASE');
+        if (!is_string($Database) || preg_match('/\Aender_test_[a-z0-9_]+\z/', $Database) !== 1) {
+            throw new \RuntimeException('Use a dedicated ender_test_* configuration schema.');
+        }
+        $_SERVER['ENDER_CONFIG_BACKEND'] = 'mysql';
+        $_SERVER['ENDER_CONFIG_KEY'] = 'test.config.' . bin2hex(random_bytes(8));
+        foreach (['HOST', 'PORT', 'USER', 'PASSWORD'] as $Part) {
+            $_SERVER['DB_' . $Part] = getenv('ENDER_TEST_CONFIG_MYSQL_' . $Part) ?: ($Part === 'PORT' ? '3306' : '');
+        }
+        $_SERVER['DB_NAME'] = $Database;
+        $this->Mysql = Bootstrap::FromDirectory($this->Root);
+        $Document = $this->Document();
+        $Document['parameters']['database'] = '%bootstrap.connection%';
+        self::assertSame(0, $this->Console(['config:init', '--file=' . $this->Seed($Document), '--execute'])[0]);
+        unlink($this->Root . '/initial.json');
+        self::assertSame('Bonjour Luna', (new ApiKernel($this->Root))->Handle(new Request('GET', '/hello/Luna'))->Content);
+        $Storage = $this->Mysql->Open();
+        try {
+            $Snapshot = $Storage->Store->Load($this->Mysql->Key);
+            self::assertSame($Database, $Snapshot['data']['parameters']['database']['dbname']);
+            $Storage->Store->Save($this->Mysql->Key, 1, $Snapshot['data']);
+            $this->expectException(StorageConflictException::class);
+            $Storage->Store->Save($this->Mysql->Key, 1, $Snapshot['data']);
+        } finally { $Storage->Close(); }
+    }
+
+    public function testHelpAndMissingExecutionFlagDoNotOpenTheStore(): void
+    {
+        $_SERVER['ENDER_CONFIG_BACKEND'] = 'unsupported';
+        self::assertSame(0, $this->Console(['help', 'config:init'])[0]);
+        self::assertSame(2, $this->Console(['config:init', '--file=missing.json'])[0]);
+        self::assertDirectoryDoesNotExist($this->Root . '/settings');
+    }
+
+    public function testExportIsRawAndDoesNotOverwriteDestination(): void
+    {
+        $this->Initialize();
+        $Path = $this->Root . '/export.json';
+        self::assertSame(0, $this->Console(['config:export', '--file=' . $Path])[0]);
+        self::assertSame($this->Document(), json_decode(file_get_contents($Path), true, flags: JSON_THROW_ON_ERROR));
+        $Before = file_get_contents($Path);
+        // fopen's expected warning is captured here; a failed export never truncates the destination.
+        set_error_handler(static fn () => true);
+        try { self::assertSame(1, $this->Console(['config:export', '--file=' . $Path])[0]); }
+        finally { restore_error_handler(); }
+        self::assertSame($Before, file_get_contents($Path));
+    }
+
+    public function testStoredModuleActivationAndFailureReleaseTheRuntime(): void
+    {
+        $Document = $this->Document();
+        $Document['modules'][FailingStoredModule::class] = ['all' => true, 'test' => false];
+        self::assertSame(0, $this->Console(['config:init', '--file=' . $this->Seed($Document), '--execute'])[0]);
+        self::assertSame(0, $this->Console(['about'])[0]);
+        $Document['modules'][FailingStoredModule::class]['test'] = true;
+        self::assertSame(0, $this->Console(['config:import', '--file=' . $this->Seed($Document), '--expected-revision=1', '--execute'])[0]);
+        FailingStoredModule::$Terminated = false;
+        $Response = (new ApiKernel($this->Root))->Handle(new Request('GET', '/hello/Luna'));
+        self::assertSame(500, $Response->StatusCode);
+        self::assertTrue(FailingStoredModule::$Terminated);
         self::assertStringNotContainsString('private startup failure', $Response->Content);
-        self::assertTrue(FailingModule::$Terminated);
-        self::assertStringContainsString('private startup failure', file_get_contents($this->Root . '/var/log/application.log'));
     }
-    public function testDisabledModuleIsNotConstructed(): void
+
+    public function testMissingYamlExtensionHasAnExplicitError(): void
     {
-        $this->Php('config/bundles.php', ['Missing\Module' => ['all' => true, 'test' => false]]);
-        self::assertSame(0, (new Kernel($this->Root))->Console(['about'], new BufferedOutput()));
+        if (extension_loaded('yaml')) { $this->markTestSkipped('Absence-only test; YAML installed.'); }
+        $_SERVER['ENDER_CONFIG_BACKEND'] = 'yaml';
+        mkdir($this->Root . '/settings');
+        $this->expectException(\LogicException::class);
+        Bootstrap::FromDirectory($this->Root)->Open();
     }
-    public function testAssetInstallationDoesNotDeletePersistentData(): void
+
+    public function testInvalidEnvironmentIsRejected(): void
     {
-        $this->Write('assets/styles/app.css', 'body{color:red}');
-        $this->Write('var/storage/keep.json', '{"saved":true}');
+        $_SERVER['APP_ENV'] = '../outside';
+        $this->expectException(\GalacticShrine\Ender\DotEnv\Exception\DotEnvException::class);
+        Bootstrap::FromDirectory($this->Root);
+    }
+
+    public function testAssetsDoNotDeleteStoredConfiguration(): void
+    {
+        $this->Initialize();
+        mkdir($this->Root . '/assets');
+        file_put_contents($this->Root . '/assets/app.css', 'body{}');
         mkdir($this->Root . '/public');
-        $Output = new BufferedOutput();
-        self::assertSame(0, (new Kernel($this->Root))->Console(['assets:install'], $Output));
-        self::assertSame('body{color:red}', file_get_contents($this->Root . '/public/assets/styles/app.css'));
-        self::assertSame('{"saved":true}', file_get_contents($this->Root . '/var/storage/keep.json'));
-        self::assertStringContainsString('Assets installed: 1', $Output->GetStdout());
+        self::assertSame(0, $this->Console(['assets:install'])[0]);
+        self::assertSame('body{}', file_get_contents($this->Root . '/public/assets/app.css'));
+        self::assertStringContainsString('revision: 1', $this->Console(['config:status'])[1]);
     }
 }

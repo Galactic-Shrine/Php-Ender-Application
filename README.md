@@ -1,11 +1,18 @@
-# Ender Application
+# ender/application — alpha.16
 
-Composant optionnel **ender/application**. Il organise les applications autour de App\\Kernel, config/, bin/console et des dépendances Composer propres à chaque projet.
+Noyau CLI/API/web dont la configuration provient exclusivement d'un document versionné dans le stockage choisi : MySQL, SQLite, JSON ou YAML.
 
-Kernel fournit le cycle CLI ; ApiKernel ajoute routes et contrôleurs avec ender/http-kernel ; WebKernel utilise ender/webapp et Odyssey. Les dépendances HTTP et templates restent à sélectionner explicitement par l'application.
+Les paramètres, modules, services, commandes, routes et surcharges d'environnement sont stockés ensemble. Bootstrap lit uniquement l'environnement et les coordonnées nécessaires pour accéder à ce document. ConfigurationLoader utilise ender/storage-config ; les variantes SQL utilisent le projet optionnel ender/doctrine-dbal.
 
-Configuration PHP par défaut ; YAML facultatif via ext-yaml. Chargement déterministe des packages, surcharges par environnement, services explicites et routes nommées. Les fichiers de même nom dans plusieurs formats sont refusés. Les modules de config/bundles.php implémentent ModuleInterface et sont activés par environnement.
+Le noyau ne charge plus les fichiers PHP du dossier config et ne relit jamais un modèle d'installation comme solution de secours. Un stockage manquant ou indisponible provoque une erreur explicite, journalisée pour HTTP.
 
-Commandes intégrées : about et assets:install. Cette dernière copie les sources assets/ vers public/assets/ sans supprimer les données var/storage/.
+    php bin/console config:init --file=resources/configuration.initial.json --execute
+    php bin/console config:status
+    php bin/console config:export --file=var/configuration-edit.json
+    php bin/console config:import --file=var/configuration-edit.json --expected-revision=1 --execute
 
-[Configuration détaillée](../Php-Ender-Documentation/APPLICATIONS.md). Tests propres dans tests/, inclus dans l'assurance qualité. Aucun générateur de projet n'est implémenté ici : le futur générateur interactif sera en C#.
+L'initialisation refuse l'écrasement ; l'import vérifie la révision attendue. L'export peut contenir les paramètres privés de l'application et refuse une destination existante.
+
+Les classes Kernel, ApiKernel et WebKernel conservent leur rôle. API/CLI ne nécessitent pas Odyssey ; WebKernel requiert ender/webapp. Les services déclaratifs acceptent une classe ou une fabrique, des références à des services/paramètres et des fournisseurs paresseux.
+
+[Architecture et contrat complet](../Php-Ender-Documentation/APPLICATIONS.md). Les tests propres au projet sont intégrés à QualityAssurance.
