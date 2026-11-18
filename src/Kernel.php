@@ -62,6 +62,11 @@ class Kernel
         foreach (['init', 'status', 'export', 'import'] as $Operation) {
             $Console->Add(new ConfigurationCommand($this->ProjectDirectory, $Operation));
         }
+        if (class_exists(\GalacticShrine\Ender\Recipes\RecipeCommand::class)) {
+            foreach (['list', 'plan', 'apply', 'remove'] as $Operation) {
+                $Console->Add(new \GalacticShrine\Ender\Recipes\RecipeCommand($this->ProjectDirectory, $Operation));
+            }
+        }
         return $Console;
     }
 
@@ -69,7 +74,7 @@ class Kernel
     {
         try {
             $Name = $Arguments[0] ?? '';
-            if (str_starts_with($Name, 'config:') || ($Name === 'help' && str_starts_with($Arguments[1] ?? '', 'config:'))) {
+            if (str_starts_with($Name, 'config:') || str_starts_with($Name, 'recipes:') || ($Name === 'help' && (str_starts_with($Arguments[1] ?? '', 'config:') || str_starts_with($Arguments[1] ?? '', 'recipes:')))) {
                 return $this->ManagementConsole()->Run($Arguments, $Output);
             }
             $this->Boot();

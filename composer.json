@@ -1,32 +1,34 @@
 {
-  "name": "ender/application",
-  "description": "Application lifecycle with authoritative MySQL, SQLite, JSON or YAML configuration.",
-  "type": "library",
-  "license": "BSD-3-Clause",
-  "require": {
-    "php": "^8.4",
-    "ender/console": "^0.1",
-    "ender/dependency-injection": "^0.1",
-    "ender/dotenv": "^0.1",
-    "ender/runtime": "^0.1",
-    "ender/storage-config": "^0.1"
-  },
-  "suggest": {
-    "ender/webapp": "Required for WebKernel",
-    "ender/http-kernel": "Required for API applications and RouteLoader",
-    "ext-yaml": "Optional YAML application configuration",
-    "ender/doctrine-dbal": "Required for SQLite/MySQL configuration storage"
-  },
-  "autoload": {
-    "psr-4": {
-      "GalacticShrine\\Ender\\Application\\": "src/"
+    "name": "ender/application",
+    "description": "Application lifecycle with authoritative MySQL, SQLite, JSON or YAML configuration.",
+    "type": "library",
+    "license": "BSD-3-Clause",
+    "require": {
+        "php": "^8.4",
+        "ender/console": "^0.1",
+        "ender/dependency-injection": "^0.1",
+        "ender/dotenv": "^0.1",
+        "ender/runtime": "^0.1",
+        "ender/storage-config": "^0.1"
+    },
+    "suggest": {
+        "ender/webapp": "Required for WebKernel",
+        "ender/http-kernel": "Required for API applications and RouteLoader",
+        "ext-yaml": "Optional YAML application configuration",
+        "ender/doctrine-dbal": "Required for SQLite/MySQL configuration storage",
+        "ender/devtool": "Development-only HTTP toolbar and profiler",
+        "ender/recipes": "Declarative package configuration recipes"
+    },
+    "autoload": {
+        "psr-4": {
+            "GalacticShrine\\Ender\\Application\\": "src/"
+        }
+    },
+    "require-dev": {
+        "phpunit/phpunit": "^13.4",
+        "ender/webapp": "^0.1"
+    },
+    "scripts": {
+        "test": "@php vendor/bin/phpunit --configuration phpunit.xml"
     }
-  },
-  "require-dev": {
-    "phpunit/phpunit": "^13.4",
-    "ender/webapp": "^0.1"
-  },
-  "scripts": {
-    "test": "@php vendor/bin/phpunit --configuration phpunit.xml"
-  }
 }

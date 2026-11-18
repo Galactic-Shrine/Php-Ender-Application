@@ -4,7 +4,7 @@ namespace GalacticShrine\Ender\Application;
 
 use GalacticShrine\Ender\DependencyInjection\Container;
 
-/** Application integration module selected in config/bundles.php. */
+/** Application integration module selected in the persisted configuration document. */
 interface ModuleInterface
 {
     public function Register(Container $Services, Configuration $Configuration): void;

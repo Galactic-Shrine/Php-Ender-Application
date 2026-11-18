@@ -12,12 +12,13 @@ final class ConfigurationDocument
     public static function Validate(array $Document): void
     {
         DocumentCodec::Encode($Document);
-        if (($Document['schema'] ?? null) !== 1 || array_diff(array_keys($Document), ['schema', ...self::SECTIONS, 'environments'])) {
+        if (($Document['schema'] ?? null) !== 1 || array_diff(array_keys($Document), ['schema', ...self::SECTIONS, 'environments', 'recipes'])) {
             throw new \InvalidArgumentException('Configuration requires schema 1 and known sections.');
         }
         foreach (self::SECTIONS as $Section) {
             if (!array_key_exists($Section, $Document)) { throw new \InvalidArgumentException('Missing configuration section: ' . $Section); }
         }
+        if (!is_array($Document['recipes'] ?? [])) { throw new \InvalidArgumentException('Invalid recipe installation ledger.'); }
         self::CheckSections($Document);
         $Environments = $Document['environments'] ?? [];
         if (!is_array($Environments)) { throw new \InvalidArgumentException('Environments require a map.'); }

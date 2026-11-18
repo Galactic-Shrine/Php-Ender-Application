@@ -15,8 +15,10 @@ class ApiKernel extends Kernel
     {
         $Runtime = new Runtime($this->ProjectDirectory);
         $Router = new Router();
+        $Events = new \GalacticShrine\Ender\EventDispatcher\EventDispatcher();
+        $Runtime->Services()->Set(\GalacticShrine\Ender\EventDispatcher\EventDispatcher::class, $Events);
         $Runtime->Services()->Set(Router::class, $Router);
-        $Runtime->Services()->Set(HttpKernel::class, new HttpKernel($Router, ErrorLogger: $this->Report(...)));
+        $Runtime->Services()->Set(HttpKernel::class, new HttpKernel($Router, ErrorLogger: $this->Report(...), Events: $Events));
         return $Runtime;
     }
 
