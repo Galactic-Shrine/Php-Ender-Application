@@ -17,7 +17,8 @@
         "ext-yaml": "Optional YAML application configuration",
         "ender/doctrine-dbal": "Required for SQLite/MySQL configuration storage",
         "ender/devtool": "Development-only HTTP toolbar and profiler",
-        "ender/recipes": "Declarative package configuration recipes"
+        "ender/recipes": "Declarative package configuration recipes",
+        "ender/framework-bundle": "AbstractController helpers, automatically scoped by RouteLoader"
     },
     "autoload": {
         "psr-4": {

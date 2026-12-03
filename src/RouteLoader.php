@@ -12,7 +12,14 @@ final class RouteLoader
         foreach ($Loader->Definitions()['routes'] as $Name => $Route) {
             [$Service, $Method] = $Route['controller'];
             $Router->Add($Route['methods'] ?? ['GET'], $Configuration->Resolve($Route['path']),
-                static fn ($Request, array $Parameters) => $Services->Get($Service)->$Method($Request, $Parameters), $Name);
+                static function ($Request, array $Parameters) use ($Services, $Service, $Method, $Configuration) {
+                    $Controller = $Services->Get($Service);
+                    if ($Controller instanceof \GalacticShrine\Ender\FrameworkBundle\Controller\AbstractController) {
+                        return (new \GalacticShrine\Ender\FrameworkBundle\Controller\ControllerInvoker($Services, $Configuration->Get(...)))
+                            ->Invoke($Controller, $Method, $Request, $Parameters);
+                    }
+                    return $Controller->$Method($Request, $Parameters);
+                }, $Name);
         }
     }
 }

@@ -41,6 +41,9 @@ class WebKernel extends Kernel
     protected function AfterBoot(): void
     {
         RouteLoader::Load($this->Loader, $this->Configuration, $this->Web->Router(), $this->Runtime->Services());
+        foreach ($this->Configuration->Get('framework.middlewares', []) as $Id) {
+            $this->Web->Kernel()->AddMiddleware($this->Runtime->Services()->Get($Id));
+        }
     }
 
     public function Handle(Request $Request): Response
