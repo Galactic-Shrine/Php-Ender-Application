@@ -2,13 +2,16 @@
 declare(strict_types=1);
 namespace GalacticShrine\Ender\Application\Tests;
 
-use GalacticShrine\Ender\Application\{ApiKernel, Bootstrap, Configuration, ConfigurationDocument, ConfigurationLoader, Kernel, ModuleInterface};
+use GalacticShrine\Ender\Application\{ApiKernel, Bootstrap, Configuration, ConfigurationDocument, ConfigurationLoader, Kernel, ModuleInterface, WebKernel};
 use GalacticShrine\Ender\Console\Output\BufferedOutput;
 use GalacticShrine\Ender\DependencyInjection\Container;
 use GalacticShrine\Ender\DoctrineDbal\ConnectionFactory;
 use GalacticShrine\Ender\HttpFoundation\{Request, Response};
 use GalacticShrine\Ender\Runtime\Runtime;
 use GalacticShrine\Ender\Storage\Exception\StorageConflictException;
+use GalacticShrine\Ender\TextManager\TextManager;
+use GalacticShrine\Ender\WebAppBundle\WebApplication;
+use GalacticShrine\Odyssey\Environment\Environment;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
@@ -100,6 +103,57 @@ final class ApplicationTest extends TestCase
     {
         self::assertSame(0, $this->Console(['config:init', '--file=' . $this->Seed($this->Document()), '--execute'])[0]);
         unlink($this->Root . '/initial.json');
+    }
+
+    public function testWebKernelDiscoversMixedCatalogsAndScopesOdysseyToTheRequest(): void
+    {
+        if (!extension_loaded('yaml') || !extension_loaded('intl')) {
+            self::markTestSkipped('Requires optional extensions yaml and intl.');
+        }
+        $this->Select('json');
+        $Document = $this->Document();
+        $Document['parameters']['framework'] = [
+            'locale' => 'en', 'locales' => ['en', 'fr', 'ja'], 'translation_fallback_locale' => 'fr',
+            'translation_directories' => ['translations', '%project_dir%/overrides', 'missing'],
+        ];
+        $Document['parameters']['odyssey']['cache'] = true;
+        unset($Document['environments']['test']['parameters']['framework']);
+        self::assertSame(0, $this->Console(['config:init', '--file=' . $this->Seed($Document), '--execute'])[0]);
+        mkdir($this->Root . '/translations');
+        mkdir($this->Root . '/templates');
+        mkdir($this->Root . '/overrides');
+        file_put_contents($this->Root . '/translations/account.en.json', '{"greeting":"JSON","legacy":"JSON kept"}');
+        file_put_contents($this->Root . '/translations/account.en.yaml', 'greeting: "YAML"');
+        file_put_contents($this->Root . '/translations/account.en.yml', 'greeting: "Hello"');
+        file_put_contents($this->Root . '/translations/account.ja.yml', <<<'YAML'
+greeting: "こんにちは"
+item: "{count, plural, other {# 件}}"
+YAML);
+        file_put_contents($this->Root . '/translations/account.fr.yaml', 'fallback: "Secours"');
+        file_put_contents($this->Root . '/translations/http.ja.yaml', 'ender.http.not_found: "ページなし"');
+        file_put_contents($this->Root . '/overrides/account.ja.json', '{"greeting":"ようこそ {name}"}');
+        file_put_contents($this->Root . '/templates/example.odyssey', <<<'ODYSSEY'
+{{ 'greeting' | trans('account', params) }} | {{ 'item' | trans('account', params) }} | {{ 'fallback' | trans('account') }}
+ODYSSEY);
+
+        $Kernel = new WebKernel($this->Root);
+        try {
+            $Services = $Kernel->Services();
+            $Web = $Services->Get(WebApplication::class);
+            $Odyssey = $Services->Get(Environment::class);
+            $Text = $Services->Get(TextManager::class);
+            $Web->Router()->Add(['GET'], '/view', fn () => $Web->View('example.odyssey', ['params' => ['name' => '<Ada>', 'count' => 3]]));
+            self::assertSame('JSON kept', $Text->Translate('legacy', Locale: 'en', Domain: 'account'));
+            self::assertSame('Hello', $Text->Translate('greeting', Locale: 'en', Domain: 'account'));
+            self::assertSame('ようこそ &lt;Ada&gt; | 3 件 | Secours', trim($Web->Handle(new Request('GET', '/view', Query: ['lang' => 'ja']))->Content));
+            self::assertSame('Hello | item | Secours', trim($Web->Handle(new Request('GET', '/view', Query: ['lang' => 'xx']))->Content));
+            self::assertSame('ページなし', $Web->Handle(new Request('GET', '/missing', Query: ['lang' => 'ja']))->Content);
+            self::assertSame('Not Found', $Web->Handle(new Request('GET', '/missing'))->Content);
+            self::assertSame('Hello', $Odyssey->RenderString("{{ 'greeting' | trans('account') }}"));
+            self::assertSame('ようこそ &lt;Ada&gt; | 3 件 | Secours', trim($Kernel->Handle(new Request('GET', '/view', Query: ['lang' => 'ja']))->Content));
+        } finally {
+            $Kernel->Terminate();
+        }
     }
 
     #[DataProvider('Backends')]
