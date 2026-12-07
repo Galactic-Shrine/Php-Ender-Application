@@ -23,7 +23,7 @@ class Kernel
     {
         if ($this->Runtime !== null) { return; }
         $Bootstrap = Bootstrap::FromDirectory($this->ProjectDirectory);
-        $this->Loader = new ConfigurationLoader($this->ProjectDirectory, $Bootstrap->Environment);
+        $this->Loader = new ConfigurationLoader($this->ProjectDirectory, $Bootstrap->Environment, $Bootstrap->Cache());
         $Storage = $Bootstrap->Open();
         try { $this->Configuration = $this->Loader->Load($Storage->Store, $Bootstrap->Key); }
         finally { $Storage->Close(); }

@@ -14,7 +14,7 @@ final readonly class Bootstrap
 {
     public function __construct(
         public string $Root, public string $Environment, public string $Backend,
-        public string $Key, public string $Path = '', private array $Connection = [],
+        public string $Key, public string $Path = '', private array $Connection = [], public bool $CacheEnabled = true,
     ) {
         if (!is_dir($Root) || preg_match('/\A[a-zA-Z0-9_-]+\z/', $Environment) !== 1) {
             throw new \InvalidArgumentException('Invalid application directory or environment.');
@@ -48,7 +48,18 @@ final readonly class Bootstrap
         } elseif ($Backend === 'sqlite') {
             $Connection = ['driver' => 'pdo_sqlite', 'path' => $Path];
         }
-        return new self($Root, $Read('APP_ENV', 'dev'), $Backend, $Read('ENDER_CONFIG_KEY', 'application'), $Path, $Connection);
+        $Cache = filter_var($Read('ENDER_CONFIG_CACHE', '1'), FILTER_VALIDATE_BOOLEAN, FILTER_NULL_ON_FAILURE);
+        if ($Cache === null) { throw new \InvalidArgumentException('ENDER_CONFIG_CACHE requires a boolean.'); }
+        return new self($Root, $Read('APP_ENV', 'dev'), $Backend, $Read('ENDER_CONFIG_KEY', 'application'), $Path, $Connection, $Cache);
+    }
+
+    public function Cache(): ?ConfigurationCache
+    {
+        if (!$this->CacheEnabled || !in_array($this->Backend, ['mysql', 'sqlite'], true)) { return null; }
+        $Source = $this->Connection;
+        unset($Source['password']);
+        $Identity = json_encode([realpath($this->Root), $this->Environment, $this->Backend, $this->Key, $this->Path, $Source], JSON_THROW_ON_ERROR);
+        return new ConfigurationCache($this->Root . '/var/cache/' . $this->Environment . '/configuration', $Identity);
     }
 
     /** Used only by an explicit initial import; never lazily resolved by the running application. */

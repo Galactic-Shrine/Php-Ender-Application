@@ -70,7 +70,13 @@ final class ConfigurationDocument
         }
         foreach ($Commands as $Id) { if (!is_string($Id) || $Id === '') { throw new \InvalidArgumentException('Invalid command service.'); } }
         foreach ($Sections['routes'] ?? [] as $Name => $Route) {
-            if (!is_string($Name) || $Name === '' || !is_array($Route) || array_diff(array_keys($Route), ['path', 'methods', 'controller'])
+            if (!is_string($Name) || $Name === '' || !is_array($Route)
+                || (array_key_exists('enabled', $Route) && !is_bool($Route['enabled']))) {
+                throw new \InvalidArgumentException('Routes require a name and a boolean enabled flag when supplied.');
+            }
+            // An activation-only entry refers to an existing named attribute route.
+            if (array_keys($Route) === ['enabled']) { continue; }
+            if (array_diff(array_keys($Route), ['path', 'methods', 'controller', 'enabled'])
                 || !is_string($Route['path'] ?? null) || !str_starts_with($Route['path'], '/')
                 || !is_array($Route['controller'] ?? null) || !array_is_list($Route['controller']) || count($Route['controller']) !== 2
                 || !is_string($Route['controller'][0]) || !is_string($Route['controller'][1])) {
@@ -94,6 +100,7 @@ final class ConfigurationDocument
             $Resolved[$Section] = match ($Section) {
                 'parameters' => self::Merge($Resolved[$Section], $Values),
                 'commands' => $Values,
+                'routes' => self::MergeRoutes($Resolved[$Section], $Values),
                 default => array_replace($Resolved[$Section], $Values),
             };
         }
@@ -105,6 +112,15 @@ final class ConfigurationDocument
         foreach ($Override as $Key => $Value) {
             $Base[$Key] = isset($Base[$Key]) && is_array($Base[$Key]) && is_array($Value)
                 && !array_is_list($Base[$Key]) && !array_is_list($Value) ? self::Merge($Base[$Key], $Value) : $Value;
+        }
+        return $Base;
+    }
+
+    private static function MergeRoutes(array $Base, array $Override): array
+    {
+        foreach ($Override as $Name => $Route) {
+            $Base[$Name] = array_keys($Route) === ['enabled'] && isset($Base[$Name])
+                ? array_replace($Base[$Name], $Route) : $Route;
         }
         return $Base;
     }

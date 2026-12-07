@@ -9,6 +9,7 @@
         "ender/dependency-injection": "^0.1",
         "ender/dotenv": "^0.1",
         "ender/runtime": "^0.1",
+        "ender/storage": "^0.1.0-alpha.18.2",
         "ender/storage-config": "^0.1"
     },
     "suggest": {
