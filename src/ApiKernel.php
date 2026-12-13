@@ -16,16 +16,22 @@ class ApiKernel extends Kernel
         $Runtime = new Runtime($this->ProjectDirectory);
         $Router = new Router();
         $Events = new \GalacticShrine\Ender\EventDispatcher\EventDispatcher();
+        $Locale = $Configuration->Get('framework.locale', 'en');
+        $Texts = $this->ExceptionTranslations($Configuration->Get('framework.translation_fallback_locale', 'en'));
+        $Runtime->Services()->Set(\GalacticShrine\Ender\TextManager\TextManager::class, $Texts);
         $Runtime->Services()->Set(\GalacticShrine\Ender\EventDispatcher\EventDispatcher::class, $Events);
         $Runtime->Services()->Set(Router::class, $Router);
-        $Runtime->Services()->Set(HttpKernel::class, new HttpKernel($Router, ErrorLogger: $this->Report(...), Events: $Events));
+        $Runtime->Services()->Set(HttpKernel::class, new HttpKernel(
+            $Router, ErrorLogger: $this->Report(...), Events: $Events, Translator: $Texts, Locale: $Locale,
+            LocaleResolver: fn (Request $Request): string => $this->RequestLocale($Request, $Configuration, 'en'),
+        ));
         return $Runtime;
     }
 
     protected function AfterBoot(): void
     {
         $Services = $this->Runtime->Services();
-        RouteLoader::Load($this->Loader, $this->Configuration, $Services->Get(Router::class), $Services);
+        RouteLoader::Load($this->Loader, $this->Configuration, $Services->Get(Router::class), $Services, $this->DiscoveredServices);
         foreach ($this->Configuration->Get('framework.middlewares', []) as $Id) {
             $Services->Get(HttpKernel::class)->AddMiddleware($Services->Get($Id));
         }

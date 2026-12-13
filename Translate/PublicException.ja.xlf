@@ -1,0 +1,83 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<xliff version="1.2" xmlns="urn:oasis:names:tc:xliff:document:1.2">
+  <file source-language="en" target-language="ja" datatype="plaintext" original="PublicException">
+    <body>
+      <trans-unit id="ender.application.startup_failed" xml:space="preserve"><source>Application startup failed.</source><target>アプリケーション起動が失敗しました。</target></trans-unit>
+      <trans-unit id="ender.application.cli_startup_failed" xml:space="preserve"><source>Application startup failed. See var/log/application.log. Initialize configuration with config:init if needed.</source><target>アプリケーション起動が失敗しました。var/log/application.log を参照してください。必要に応じて、config:init で設定を初期化します。</target></trans-unit>
+      <trans-unit id="ender.storage.configuration_read_conflict" xml:space="preserve"><source>The configuration changed while it was being read.</source><target>読み込まれている間、設定が変更されました。</target></trans-unit>
+      <trans-unit id="ender.storage.configuration_exists" xml:space="preserve"><source>This configuration already exists.</source><target>この設定は既に存在しています。</target></trans-unit>
+      <trans-unit id="ender.storage.configuration_write_conflict" xml:space="preserve"><source>The configuration has changed. Reload it and retry.</source><target>設定が変更されました。リロードして再試行します。</target></trans-unit>
+      <trans-unit id="ender.storage.migration_target_exists" xml:space="preserve"><source>The configuration migration target already exists.</source><target>設定マイグレーション対象は既に存在しています。</target></trans-unit>
+      <trans-unit id="ender.config.application_directory_unavailable" xml:space="preserve"><source>The application directory is unavailable.</source><target>アプリケーションディレクトリは利用できません。</target></trans-unit>
+      <trans-unit id="ender.config.application_location_invalid" xml:space="preserve"><source>The application location or environment is invalid.</source><target>申請場所や環境が無効です。</target></trans-unit>
+      <trans-unit id="ender.config.backend_invalid" xml:space="preserve"><source>The configuration storage type is invalid.</source><target>設定ストレージタイプが無効です。</target></trans-unit>
+      <trans-unit id="ender.config.backend_unavailable" xml:space="preserve"><source>The selected configuration storage is unavailable.</source><target>選択した構成ストレージは利用できません。</target></trans-unit>
+      <trans-unit id="ender.config.cache_setting_invalid" xml:space="preserve"><source>The configuration cache setting is invalid.</source><target>設定キャッシュの設定は無効です。</target></trans-unit>
+      <trans-unit id="ender.config.command_definition_invalid" xml:space="preserve"><source>The command configuration is invalid.</source><target>コマンドの設定は無効です。</target></trans-unit>
+      <trans-unit id="ender.config.connection_conversion_required" xml:space="preserve"><source>The connection definition requires explicit conversion.</source><target>接続定義は明示的な変換が必要です。</target></trans-unit>
+      <trans-unit id="ender.config.connection_port_invalid" xml:space="preserve"><source>A connection port in the environment settings is invalid.</source><target>環境設定の接続ポートは無効です。</target></trans-unit>
+      <trans-unit id="ender.config.connection_prefix_invalid" xml:space="preserve"><source>The separate connection settings are invalid.</source><target>別々の接続設定は無効です。</target></trans-unit>
+      <trans-unit id="ender.config.controller_action_invalid" xml:space="preserve"><source>A declared route points to an invalid action.</source><target>宣言されたルートは、無効なアクションにポイントされます。</target></trans-unit>
+      <trans-unit id="ender.config.controller_definition_invalid" xml:space="preserve"><source>A controller is unavailable or has an invalid definition.</source><target>コントローラーが利用できなくなったり、無効な定義があります。</target></trans-unit>
+      <trans-unit id="ender.config.controllers_invalid" xml:space="preserve"><source>The configured controller list is invalid.</source><target>設定されたコントローラーリストは無効です。</target></trans-unit>
+      <trans-unit id="ender.config.database_backend_invalid" xml:space="preserve"><source>The application database type is not supported.</source><target>アプリケーションデータベースタイプはサポートされていません。</target></trans-unit>
+      <trans-unit id="ender.config.database_mode_invalid" xml:space="preserve"><source>The database configuration mode is invalid.</source><target>データベースの構成モードは無効です。</target></trans-unit>
+      <trans-unit id="ender.config.document_schema_invalid" xml:space="preserve"><source>The document has an unsupported configuration schema.</source><target>ドキュメントはサポートされていない構成スキーマを持っています。</target></trans-unit>
+      <trans-unit id="ender.config.environment_settings_invalid" xml:space="preserve"><source>The configuration for an environment is invalid.</source><target>環境の設定は無効です。</target></trans-unit>
+      <trans-unit id="ender.config.environment_value_missing" xml:space="preserve"><source>A required environment setting is missing.</source><target>必要な環境設定が欠落しています。</target></trans-unit>
+      <trans-unit id="ender.config.environments_invalid" xml:space="preserve"><source>The configuration must list the available environments by name.</source><target>設定は、利用可能な環境を名前でリストする必要があります。</target></trans-unit>
+      <trans-unit id="ender.config.export_destination_invalid" xml:space="preserve"><source>Choose a new, writable destination for the configuration export.</source><target>設定エクスポート用の新しい書き込み可能な場所を選択します。</target></trans-unit>
+      <trans-unit id="ender.config.export_write_failed" xml:space="preserve"><source>The configuration export could not be written.</source><target>構成の輸出は記述できませんでした。</target></trans-unit>
+      <trans-unit id="ender.config.import_file_invalid" xml:space="preserve"><source>The import requires a readable JSON file of at most {limit} KiB.</source><target>インポートには {limit} KiB 以下の読み取り可能な JSON ファイルが必要です。</target></trans-unit>
+      <trans-unit id="ender.config.import_structure_invalid" xml:space="preserve"><source>The imported configuration must be a JSON object.</source><target>インポートされた設定は JSON オブジェクトでなければなりません。</target></trans-unit>
+      <trans-unit id="ender.config.initialization_conflict" xml:space="preserve"><source>The application configuration already exists. Import changes using the current revision.</source><target>アプリケーション構成は既に存在しています。現在のリビジョンを使用して変更をインポートします。</target></trans-unit>
+      <trans-unit id="ender.config.initialization_required" xml:space="preserve"><source>The application configuration must be initialized.</source><target>アプリケーションの設定は初期化されなければなりません。</target></trans-unit>
+      <trans-unit id="ender.config.installation_log_invalid" xml:space="preserve"><source>The configuration contains invalid installation records.</source><target>設定には、インストールレコードが無効になっています。</target></trans-unit>
+      <trans-unit id="ender.config.layout_invalid" xml:space="preserve"><source>The configuration storage layout is invalid.</source><target>設定ストレージのレイアウトは無効です。</target></trans-unit>
+      <trans-unit id="ender.config.memory_storage_option_invalid" xml:space="preserve"><source>The in-memory storage setting is invalid.</source><target>メモリ内保存の設定は無効です。</target></trans-unit>
+      <trans-unit id="ender.config.memory_storage_options_conflict" xml:space="preserve"><source>In-memory storage and file-based storage cannot be selected together.</source><target>メモリーストレージとファイルベースのストレージは、一緒に選択できません。</target></trans-unit>
+      <trans-unit id="ender.config.migration_export_invalid" xml:space="preserve"><source>The exported configuration is invalid.</source><target>エクスポートされた構成は無効です。</target></trans-unit>
+      <trans-unit id="ender.config.migration_export_required" xml:space="preserve"><source>Provide a readable configuration export of at most {limit} KiB.</source><target>{limit} KiB 以下の読み取り可能な設定のエクスポートファイルを指定してください。</target></trans-unit>
+      <trans-unit id="ender.config.migration_revision_invalid" xml:space="preserve"><source>The migration requires a positive source revision.</source><target>移行には、正式なソースのリビジョンが必要です。</target></trans-unit>
+      <trans-unit id="ender.config.migration_target_incompatible" xml:space="preserve"><source>The selected configuration storage does not meet the migration requirements.</source><target>選択した構成ストレージは、マイグレーション要件を満たしていない。</target></trans-unit>
+      <trans-unit id="ender.config.migration_verification_failed" xml:space="preserve"><source>The migrated configuration could not be verified. Retain the source export.</source><target>移行された構成は検証できませんでした。ソースのエクスポートを保持します。</target></trans-unit>
+      <trans-unit id="ender.config.module_activation_invalid" xml:space="preserve"><source>The module activation setting is invalid.</source><target>モジュールの有効化の設定は無効です。</target></trans-unit>
+      <trans-unit id="ender.config.module_definition_invalid" xml:space="preserve"><source>A module has an invalid configuration.</source><target>モジュールは無効な構成を持っています。</target></trans-unit>
+      <trans-unit id="ender.config.module_incompatible" xml:space="preserve"><source>A configured application module is incompatible.</source><target>構成されたアプリケーションモジュールは非互換です。</target></trans-unit>
+      <trans-unit id="ender.config.protected_connection_in_document" xml:space="preserve"><source>Protected connection settings must be supplied by the environment.</source><target>保護された接続設定は、環境によって供給されなければなりません。</target></trans-unit>
+      <trans-unit id="ender.config.protected_connection_mismatch" xml:space="preserve"><source>The export is incompatible with the selected environment’s connection profile.</source><target>出力は、選択した環境の接続プロファイルと互換性がありません。</target></trans-unit>
+      <trans-unit id="ender.config.protected_connection_override" xml:space="preserve"><source>The saved configuration cannot replace the protected connection.</source><target>保存された構成は保護された関係を取り替えることができません。</target></trans-unit>
+      <trans-unit id="ender.config.protected_profile_invalid" xml:space="preserve"><source>The connection profile is invalid.</source><target>接続プロファイルは無効です。</target></trans-unit>
+      <trans-unit id="ender.config.revision_invalid" xml:space="preserve"><source>The configuration revision is invalid.</source><target>設定変更は無効です。</target></trans-unit>
+      <trans-unit id="ender.config.route_definition_invalid" xml:space="preserve"><source>A route has an invalid configuration.</source><target>ルートには無効な設定があります。</target></trans-unit>
+      <trans-unit id="ender.config.route_methods_required" xml:space="preserve"><source>The configured route requires a list of HTTP methods.</source><target>設定されたルートには、HTTP メソッドのリストが必要です。</target></trans-unit>
+      <trans-unit id="ender.config.schema_field_unknown" xml:space="preserve"><source>The configuration contains an undeclared field.</source><target>構成には未定のフィールドが含まれています。</target></trans-unit>
+      <trans-unit id="ender.config.schema_identifier_invalid" xml:space="preserve"><source>A configuration identifier is invalid.</source><target>設定識別子が無効です。</target></trans-unit>
+      <trans-unit id="ender.config.schema_package_conflict" xml:space="preserve"><source>A built-in configuration package cannot be replaced.</source><target>組み込みの設定パッケージは置換できません。</target></trans-unit>
+      <trans-unit id="ender.config.schema_package_invalid" xml:space="preserve"><source>A configuration package declaration is invalid.</source><target>設定パッケージの宣言は無効です。</target></trans-unit>
+      <trans-unit id="ender.config.schema_package_unknown" xml:space="preserve"><source>The configuration refers to an undeclared package.</source><target>設定は未定のパッケージを参照します。</target></trans-unit>
+      <trans-unit id="ender.config.schema_provider_invalid" xml:space="preserve"><source>The configuration schema provider is invalid.</source><target>設定スキーマプロバイダは無効です。</target></trans-unit>
+      <trans-unit id="ender.config.schema_type_invalid" xml:space="preserve"><source>A configuration type is invalid.</source><target>設定タイプが無効です。</target></trans-unit>
+      <trans-unit id="ender.config.schema_value_invalid" xml:space="preserve"><source>A configuration value does not match the required type.</source><target>設定値が必須タイプと一致しません。</target></trans-unit>
+      <trans-unit id="ender.config.section_invalid" xml:space="preserve"><source>A configuration section has an invalid structure.</source><target>構成セクションには、無効な構造があります。</target></trans-unit>
+      <trans-unit id="ender.config.section_missing" xml:space="preserve"><source>A required configuration section is missing.</source><target>必要な構成セクションが欠落しています。</target></trans-unit>
+      <trans-unit id="ender.config.separate_storage_conflict" xml:space="preserve"><source>Separate storage requires different database destinations.</source><target>別のストレージには、異なるデータベースの宛先が必要です。</target></trans-unit>
+      <trans-unit id="ender.config.service_definition_invalid" xml:space="preserve"><source>A service has an invalid definition.</source><target>サービスは無効な定義を持っています。</target></trans-unit>
+      <trans-unit id="ender.config.service_factory_unavailable" xml:space="preserve"><source>A configured service could not be created.</source><target>設定されたサービスは作成できません。</target></trans-unit>
+      <trans-unit id="ender.config.service_options_invalid" xml:space="preserve"><source>A service has invalid options.</source><target>サービスは無効なオプションです。</target></trans-unit>
+      <trans-unit id="ender.config.shared_storage_incompatible" xml:space="preserve"><source>The selected configuration storage cannot share the application database.</source><target>選択した構成ストレージは、アプリケーションデータベースを共有できません。</target></trans-unit>
+      <trans-unit id="ender.config.storage_create_failed" xml:space="preserve"><source>The configuration storage could not be created.</source><target>設定ストレージは作成できません。</target></trans-unit>
+      <trans-unit id="ender.config.storage_layout_conflict" xml:space="preserve"><source>The current configuration storage requires an explicit migration.</source><target>現在の構成ストレージは、明示的な移行が必要です。</target></trans-unit>
+      <trans-unit id="ender.config.storage_transaction_incompatible" xml:space="preserve"><source>Configuration storage requires an independent operation.</source><target>構成の貯蔵は独立した操作を要求します。</target></trans-unit>
+      <trans-unit id="ender.config.stored_record_incomplete" xml:space="preserve"><source>The saved configuration is incomplete.</source><target>保存された構成は不完全です。</target></trans-unit>
+      <trans-unit id="ender.config.table_backend_incompatible" xml:space="preserve"><source>The database is incompatible with the configured storage layout.</source><target>データベースは、構成されたストレージレイアウトと互換性がありません。</target></trans-unit>
+      <trans-unit id="ender.config.template_connection_required" xml:space="preserve"><source>The configuration template requires connection settings.</source><target>設定テンプレートは接続の設定が必要です。</target></trans-unit>
+      <trans-unit id="ender.config.translation_locations_invalid" xml:space="preserve"><source>The configured translation locations are invalid.</source><target>設定された翻訳場所は無効です。</target></trans-unit>
+      <trans-unit id="ender.routing.activation_target_missing" xml:space="preserve"><source>A route activation refers to an undeclared route.</source><target>経路活性化とは、未定のルートを指します。</target></trans-unit>
+      <trans-unit id="ender.routing.attribute_name_duplicate" xml:space="preserve"><source>The same name is used by more than one declared route.</source><target>同じ名前は宣言された複数のルートで使用されます。</target></trans-unit>
+      <trans-unit id="ender.routing.endpoint_conflict" xml:space="preserve"><source>Two routes use the same endpoint.</source><target>2つのルートは同じエンドポイントを使用します。</target></trans-unit>
+      <trans-unit id="ender.routing.name_conflict" xml:space="preserve"><source>A route name is declared in more than one place.</source><target>複数箇所で経路名を宣言します。</target></trans-unit>
+      <trans-unit id="ender.config.discovery_scope_invalid" xml:space="preserve"><source>The application service discovery scope is invalid.</source><target>アプリケーションサービスディスカバリースコープは無効です。</target></trans-unit>
+    </body>
+  </file>
+</xliff>

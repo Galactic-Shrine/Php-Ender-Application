@@ -2,6 +2,7 @@
 declare(strict_types=1);
 namespace GalacticShrine\Ender\Application;
 
+use GalacticShrine\Translation\Contracts\ExceptionMessages;
 use GalacticShrine\Ender\Console\Command\CommandInterface;
 use GalacticShrine\Ender\Console\Input\Input;
 use GalacticShrine\Ender\Console\Output\OutputInterface;
@@ -41,18 +42,34 @@ final readonly class ConfigurationCommand implements CommandInterface
         }
         $Bootstrap = Bootstrap::FromDirectory($this->Root);
         if ($Write) {
-            if (!is_file($File) || filesize($File) > 524288) { throw new \RuntimeException('Configuration import requires a JSON file up to 512 KiB.'); }
+            if (!is_file($File) || filesize($File) > 524288) {
+                throw ExceptionMessages::Attach(
+                    new \RuntimeException('Configuration import requires a JSON file up to 512 KiB.'),
+                    'ender.config.import_file_invalid',
+                    parameters: ['limit' => 512],
+                );
+            }
             $Document = json_decode(file_get_contents($File), true, 64, JSON_THROW_ON_ERROR);
-            if (!is_array($Document)) { throw new \InvalidArgumentException('Configuration import requires an object.'); }
+            if (!is_array($Document)) {
+                throw ExceptionMessages::Attach(
+                    new \InvalidArgumentException('Configuration import requires an object.'),
+                    'ender.config.import_structure_invalid',
+                );
+            }
             if ($this->Operation === 'init') { $Document = ConfigurationDocument::InitialValues($Document, $Bootstrap); }
             ConfigurationDocument::Validate($Document);
+            $Bootstrap->Database?->Validate($Document);
+            if ($Bootstrap->Layout === 'tables' && in_array($Bootstrap->Backend, ['mysql', 'sqlite'], true)) { $Bootstrap->Schema->Validate($Document); }
         }
         $Storage = $Bootstrap->Open($this->Operation === 'init');
         try {
             if ($this->Operation === 'init') {
                 $Storage->Initialize();
                 if ($Storage->Store->Load($Bootstrap->Key)['revision'] !== 0) {
-                    throw new \LogicException('Configuration already exists; use config:import with its expected revision.');
+                    throw ExceptionMessages::Attach(
+                        new \LogicException('Configuration already exists; use config:import with its expected revision.'),
+                        'ender.config.initialization_conflict',
+                    );
                 }
             }
             if ($Write) {
@@ -61,15 +78,30 @@ final readonly class ConfigurationCommand implements CommandInterface
                 return 0;
             }
             $Snapshot = $Storage->Store->Load($Bootstrap->Key);
-            if ($Snapshot['revision'] === 0) { throw new \RuntimeException('Configuration is missing; run config:init.'); }
+            if ($Snapshot['revision'] === 0) {
+                throw ExceptionMessages::Attach(
+                    new \RuntimeException('Configuration is missing; run config:init.'),
+                    'ender.config.initialization_required',
+                );
+            }
             ConfigurationDocument::Validate($Snapshot['data']);
             if ($this->Operation === 'export') {
                 $Json = json_encode($Snapshot['data'], JSON_THROW_ON_ERROR | JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_PRESERVE_ZERO_FRACTION) . "\n";
                 $Mask = umask(0077);
                 try { $Handle = @fopen($File, 'x'); } finally { umask($Mask); }
-                if ($Handle === false) { throw new \RuntimeException('Export destination must be a new writable file.'); }
+                if ($Handle === false) {
+                    throw ExceptionMessages::Attach(
+                        new \RuntimeException('Export destination must be a new writable file.'),
+                        'ender.config.export_destination_invalid',
+                    );
+                }
                 try {
-                    if (fwrite($Handle, $Json) !== strlen($Json)) { throw new \RuntimeException('Configuration export write failed.'); }
+                    if (fwrite($Handle, $Json) !== strlen($Json)) {
+                        throw ExceptionMessages::Attach(
+                            new \RuntimeException('Configuration export write failed.'),
+                            'ender.config.export_write_failed',
+                        );
+                    }
                 } finally { fclose($Handle); }
                 $Output->Writeln('Configuration exported; protect this file because it may contain credentials.');
             }

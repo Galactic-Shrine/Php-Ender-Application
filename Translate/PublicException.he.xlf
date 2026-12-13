@@ -1,0 +1,83 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<xliff version="1.2" xmlns="urn:oasis:names:tc:xliff:document:1.2">
+  <file source-language="en" target-language="he" datatype="plaintext" original="PublicException">
+    <body>
+      <trans-unit id="ender.application.startup_failed" xml:space="preserve"><source>Application startup failed.</source><target>סטארט-אפ יישומים נכשל.</target></trans-unit>
+      <trans-unit id="ender.application.cli_startup_failed" xml:space="preserve"><source>Application startup failed. See var/log/application.log. Initialize configuration with config:init if needed.</source><target>יישום ההפעלה נכשלה.ראה var/log/application.log.log.pdf תצורה עם config:init במידת הצורך</target></trans-unit>
+      <trans-unit id="ender.storage.configuration_read_conflict" xml:space="preserve"><source>The configuration changed while it was being read.</source><target>התצורה השתנתה בזמן הקריאה.</target></trans-unit>
+      <trans-unit id="ender.storage.configuration_exists" xml:space="preserve"><source>This configuration already exists.</source><target>התצורה הזו כבר קיימת.</target></trans-unit>
+      <trans-unit id="ender.storage.configuration_write_conflict" xml:space="preserve"><source>The configuration has changed. Reload it and retry.</source><target>התצורה שינתה את עצמה, ריתוך אותה וחזור.</target></trans-unit>
+      <trans-unit id="ender.storage.migration_target_exists" xml:space="preserve"><source>The configuration migration target already exists.</source><target>יעד ההגירה של התצורה כבר קיים.</target></trans-unit>
+      <trans-unit id="ender.config.application_directory_unavailable" xml:space="preserve"><source>The application directory is unavailable.</source><target>מנהל היישום אינו זמין.</target></trans-unit>
+      <trans-unit id="ender.config.application_location_invalid" xml:space="preserve"><source>The application location or environment is invalid.</source><target>מיקום היישום או הסביבה הוא invalid.</target></trans-unit>
+      <trans-unit id="ender.config.backend_invalid" xml:space="preserve"><source>The configuration storage type is invalid.</source><target>סוג אחסון התצורה הוא לא חוקי.</target></trans-unit>
+      <trans-unit id="ender.config.backend_unavailable" xml:space="preserve"><source>The selected configuration storage is unavailable.</source><target>אחסון התצורה שנבחר אינו זמין.</target></trans-unit>
+      <trans-unit id="ender.config.cache_setting_invalid" xml:space="preserve"><source>The configuration cache setting is invalid.</source><target>הגדרת התצורה cache היא לא חוקית.</target></trans-unit>
+      <trans-unit id="ender.config.command_definition_invalid" xml:space="preserve"><source>The command configuration is invalid.</source><target>תצורת הפיקוד היא בלתי חוקית.</target></trans-unit>
+      <trans-unit id="ender.config.connection_conversion_required" xml:space="preserve"><source>The connection definition requires explicit conversion.</source><target>הגדרת החיבור דורשת המרה מפורשת.</target></trans-unit>
+      <trans-unit id="ender.config.connection_port_invalid" xml:space="preserve"><source>A connection port in the environment settings is invalid.</source><target>נמל חיבור בהגדרות הסביבה הוא בלתי חוקי.</target></trans-unit>
+      <trans-unit id="ender.config.connection_prefix_invalid" xml:space="preserve"><source>The separate connection settings are invalid.</source><target>הגדרות החיבור השונות אינן בתוקף.</target></trans-unit>
+      <trans-unit id="ender.config.controller_action_invalid" xml:space="preserve"><source>A declared route points to an invalid action.</source><target>מסלול הוכרז מצביע על פעולה לא חוקית.</target></trans-unit>
+      <trans-unit id="ender.config.controller_definition_invalid" xml:space="preserve"><source>A controller is unavailable or has an invalid definition.</source><target>בקר אינו זמין או יש הגדרה לא חוקית.</target></trans-unit>
+      <trans-unit id="ender.config.controllers_invalid" xml:space="preserve"><source>The configured controller list is invalid.</source><target>רשימת הבקר המוגדרת היא לא חוקית.</target></trans-unit>
+      <trans-unit id="ender.config.database_backend_invalid" xml:space="preserve"><source>The application database type is not supported.</source><target>סוג מסד הנתונים של היישום אינו נתמך.</target></trans-unit>
+      <trans-unit id="ender.config.database_mode_invalid" xml:space="preserve"><source>The database configuration mode is invalid.</source><target>מצב תצורת מסד הנתונים אינו חוקי.</target></trans-unit>
+      <trans-unit id="ender.config.document_schema_invalid" xml:space="preserve"><source>The document has an unsupported configuration schema.</source><target>למסמך יש schema תצורה לא נתמך.</target></trans-unit>
+      <trans-unit id="ender.config.environment_settings_invalid" xml:space="preserve"><source>The configuration for an environment is invalid.</source><target>התצורה של סביבה היא בלתי פתורה.</target></trans-unit>
+      <trans-unit id="ender.config.environment_value_missing" xml:space="preserve"><source>A required environment setting is missing.</source><target>סביבה נדרשת נעדרת.</target></trans-unit>
+      <trans-unit id="ender.config.environments_invalid" xml:space="preserve"><source>The configuration must list the available environments by name.</source><target>התצורה חייבת לרשום את סביבות הזמינות על ידי שם.</target></trans-unit>
+      <trans-unit id="ender.config.export_destination_invalid" xml:space="preserve"><source>Choose a new, writable destination for the configuration export.</source><target>בחר יעד חדש, עצבני לייצוא התצורה.</target></trans-unit>
+      <trans-unit id="ender.config.export_write_failed" xml:space="preserve"><source>The configuration export could not be written.</source><target>אי אפשר לכתוב את ייצוא התצורה.</target></trans-unit>
+      <trans-unit id="ender.config.import_file_invalid" xml:space="preserve"><source>The import requires a readable JSON file of at most {limit} KiB.</source><target>לייבוא דרוש קובץ JSON קריא בגודל של עד {limit} KiB.</target></trans-unit>
+      <trans-unit id="ender.config.import_structure_invalid" xml:space="preserve"><source>The imported configuration must be a JSON object.</source><target>התצורה המיובאת חייבת להיות אובייקט JSON.</target></trans-unit>
+      <trans-unit id="ender.config.initialization_conflict" xml:space="preserve"><source>The application configuration already exists. Import changes using the current revision.</source><target>תצורת היישום כבר קיימת.ייבוא שינויים באמצעות התיקון הנוכחי.</target></trans-unit>
+      <trans-unit id="ender.config.initialization_required" xml:space="preserve"><source>The application configuration must be initialized.</source><target>תצורת היישום חייבת להיות ראשונית.</target></trans-unit>
+      <trans-unit id="ender.config.installation_log_invalid" xml:space="preserve"><source>The configuration contains invalid installation records.</source><target>התצורה מכילה רשומות התקנה לא חוקיות.</target></trans-unit>
+      <trans-unit id="ender.config.layout_invalid" xml:space="preserve"><source>The configuration storage layout is invalid.</source><target>פריסת אחסון התצורה היא לא חוקית.</target></trans-unit>
+      <trans-unit id="ender.config.memory_storage_option_invalid" xml:space="preserve"><source>The in-memory storage setting is invalid.</source><target>ההגדרה של אחסון in-memory היא לא חוקית.</target></trans-unit>
+      <trans-unit id="ender.config.memory_storage_options_conflict" xml:space="preserve"><source>In-memory storage and file-based storage cannot be selected together.</source><target>אחסון בתוך זיכרון ואחסון מבוסס קובץ לא ניתן לבחור יחד.</target></trans-unit>
+      <trans-unit id="ender.config.migration_export_invalid" xml:space="preserve"><source>The exported configuration is invalid.</source><target>התצורה המייצאת היא בלתי חוקית.</target></trans-unit>
+      <trans-unit id="ender.config.migration_export_required" xml:space="preserve"><source>Provide a readable configuration export of at most {limit} KiB.</source><target>יש לספק קובץ תצורה מיוצא וקריא בגודל של עד {limit} KiB.</target></trans-unit>
+      <trans-unit id="ender.config.migration_revision_invalid" xml:space="preserve"><source>The migration requires a positive source revision.</source><target>הגירה דורשת תיקון חיובי של מקור.</target></trans-unit>
+      <trans-unit id="ender.config.migration_target_incompatible" xml:space="preserve"><source>The selected configuration storage does not meet the migration requirements.</source><target>אחסון התצורה שנבחר אינו עומד בדרישות ההגירה.</target></trans-unit>
+      <trans-unit id="ender.config.migration_verification_failed" xml:space="preserve"><source>The migrated configuration could not be verified. Retain the source export.</source><target>לא ניתן לאמת את התצורה המוגרת.להחזיר את יצוא המקור.</target></trans-unit>
+      <trans-unit id="ender.config.module_activation_invalid" xml:space="preserve"><source>The module activation setting is invalid.</source><target>הגדרת ההפעלה של המודול היא לא חוקית.</target></trans-unit>
+      <trans-unit id="ender.config.module_definition_invalid" xml:space="preserve"><source>A module has an invalid configuration.</source><target>למודול יש תצורה לא חוקית.</target></trans-unit>
+      <trans-unit id="ender.config.module_incompatible" xml:space="preserve"><source>A configured application module is incompatible.</source><target>מודול יישום מוגדר אינו תואם.</target></trans-unit>
+      <trans-unit id="ender.config.protected_connection_in_document" xml:space="preserve"><source>Protected connection settings must be supplied by the environment.</source><target>הגדרות חיבור מוגן חייבות להיות מסופקות על ידי הסביבה.</target></trans-unit>
+      <trans-unit id="ender.config.protected_connection_mismatch" xml:space="preserve"><source>The export is incompatible with the selected environment’s connection profile.</source><target>היצוא אינו תואם את פרופיל החיבור של הסביבה שנבחרה.</target></trans-unit>
+      <trans-unit id="ender.config.protected_connection_override" xml:space="preserve"><source>The saved configuration cannot replace the protected connection.</source><target>התצורה המחוספסת אינה יכולה להחליף את הקשר המוגן.</target></trans-unit>
+      <trans-unit id="ender.config.protected_profile_invalid" xml:space="preserve"><source>The connection profile is invalid.</source><target>פרופיל החיבור הוא לא חוקי.</target></trans-unit>
+      <trans-unit id="ender.config.revision_invalid" xml:space="preserve"><source>The configuration revision is invalid.</source><target>תיקון התצורה הוא בלתי חוקי.</target></trans-unit>
+      <trans-unit id="ender.config.route_definition_invalid" xml:space="preserve"><source>A route has an invalid configuration.</source><target>לתוואי יש תצורה לא חוקית.</target></trans-unit>
+      <trans-unit id="ender.config.route_methods_required" xml:space="preserve"><source>The configured route requires a list of HTTP methods.</source><target>המסלול מוגדר דורש רשימה של שיטות HTTP.</target></trans-unit>
+      <trans-unit id="ender.config.schema_field_unknown" xml:space="preserve"><source>The configuration contains an undeclared field.</source><target>התצורה מכילה שדה לא ברור.</target></trans-unit>
+      <trans-unit id="ender.config.schema_identifier_invalid" xml:space="preserve"><source>A configuration identifier is invalid.</source><target>מזהה תצורה הוא בלתי חוקי.</target></trans-unit>
+      <trans-unit id="ender.config.schema_package_conflict" xml:space="preserve"><source>A built-in configuration package cannot be replaced.</source><target>חבילת תצורה מובנה לא ניתן להחליף.</target></trans-unit>
+      <trans-unit id="ender.config.schema_package_invalid" xml:space="preserve"><source>A configuration package declaration is invalid.</source><target>הצהרת חבילה של תצורה היא בלתי חוקית.</target></trans-unit>
+      <trans-unit id="ender.config.schema_package_unknown" xml:space="preserve"><source>The configuration refers to an undeclared package.</source><target>התצורה מתייחסת לחבילה בלתי מפוכחת.</target></trans-unit>
+      <trans-unit id="ender.config.schema_provider_invalid" xml:space="preserve"><source>The configuration schema provider is invalid.</source><target>ספק התצורה של schema אינו חוקי.</target></trans-unit>
+      <trans-unit id="ender.config.schema_type_invalid" xml:space="preserve"><source>A configuration type is invalid.</source><target>סוג תצורה הוא לא חוקי.</target></trans-unit>
+      <trans-unit id="ender.config.schema_value_invalid" xml:space="preserve"><source>A configuration value does not match the required type.</source><target>ערך תצורה אינו תואם לסוג הנדרש.</target></trans-unit>
+      <trans-unit id="ender.config.section_invalid" xml:space="preserve"><source>A configuration section has an invalid structure.</source><target>לחלק תצורה יש מבנה לא חוקי.</target></trans-unit>
+      <trans-unit id="ender.config.section_missing" xml:space="preserve"><source>A required configuration section is missing.</source><target>סעיף תצורה נדרש נעדר.</target></trans-unit>
+      <trans-unit id="ender.config.separate_storage_conflict" xml:space="preserve"><source>Separate storage requires different database destinations.</source><target>אחסון נפרד דורש יעדי מסד נתונים שונים.</target></trans-unit>
+      <trans-unit id="ender.config.service_definition_invalid" xml:space="preserve"><source>A service has an invalid definition.</source><target>לשירות יש הגדרה לא מבוטלת.</target></trans-unit>
+      <trans-unit id="ender.config.service_factory_unavailable" xml:space="preserve"><source>A configured service could not be created.</source><target>לא ניתן ליצור שירות מוגדר.</target></trans-unit>
+      <trans-unit id="ender.config.service_options_invalid" xml:space="preserve"><source>A service has invalid options.</source><target>לשירות יש אפשרויות לא חוקיות.</target></trans-unit>
+      <trans-unit id="ender.config.shared_storage_incompatible" xml:space="preserve"><source>The selected configuration storage cannot share the application database.</source><target>אחסון התצורה שנבחר אינו יכול לשתף את מסד הנתונים של היישום.</target></trans-unit>
+      <trans-unit id="ender.config.storage_create_failed" xml:space="preserve"><source>The configuration storage could not be created.</source><target>לא ניתן ליצור את אחסון התצורה.</target></trans-unit>
+      <trans-unit id="ender.config.storage_layout_conflict" xml:space="preserve"><source>The current configuration storage requires an explicit migration.</source><target>אחסון התצורה הנוכחי דורש הגירה מפורשת.</target></trans-unit>
+      <trans-unit id="ender.config.storage_transaction_incompatible" xml:space="preserve"><source>Configuration storage requires an independent operation.</source><target>אחסון קונפדרציה דורש פעולה עצמאית.</target></trans-unit>
+      <trans-unit id="ender.config.stored_record_incomplete" xml:space="preserve"><source>The saved configuration is incomplete.</source><target>התצורה שנשמרה אינה שלמה.</target></trans-unit>
+      <trans-unit id="ender.config.table_backend_incompatible" xml:space="preserve"><source>The database is incompatible with the configured storage layout.</source><target>מסד הנתונים אינו תואם את פריסת האחסון המוגדרת.</target></trans-unit>
+      <trans-unit id="ender.config.template_connection_required" xml:space="preserve"><source>The configuration template requires connection settings.</source><target>תבנית התצורה דורשת הגדרות חיבור.</target></trans-unit>
+      <trans-unit id="ender.config.translation_locations_invalid" xml:space="preserve"><source>The configured translation locations are invalid.</source><target>אזורי התרגום שנקבעו אינם חוקיים.</target></trans-unit>
+      <trans-unit id="ender.routing.activation_target_missing" xml:space="preserve"><source>A route activation refers to an undeclared route.</source><target>הפעלת נתיב מתייחסת לתוואי לא ברור.</target></trans-unit>
+      <trans-unit id="ender.routing.attribute_name_duplicate" xml:space="preserve"><source>The same name is used by more than one declared route.</source><target>אותו שם משמש יותר מדרך אחת המוצהרת.</target></trans-unit>
+      <trans-unit id="ender.routing.endpoint_conflict" xml:space="preserve"><source>Two routes use the same endpoint.</source><target>שני נתיבים משתמשים באותה נקודת מוצא.</target></trans-unit>
+      <trans-unit id="ender.routing.name_conflict" xml:space="preserve"><source>A route name is declared in more than one place.</source><target>שם נתיב מוכר יותר ממקום אחד.</target></trans-unit>
+      <trans-unit id="ender.config.discovery_scope_invalid" xml:space="preserve"><source>The application service discovery scope is invalid.</source><target>היקף הגילוי של שירות היישום הוא בלתי חוקי.</target></trans-unit>
+    </body>
+  </file>
+</xliff>

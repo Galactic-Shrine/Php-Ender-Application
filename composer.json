@@ -5,15 +5,18 @@
     "license": "BSD-3-Clause",
     "require": {
         "php": "^8.4",
+        "ender/exception-bundle": "^0.1",
         "ender/console": "^0.1",
         "ender/dependency-injection": "^0.1",
         "ender/dotenv": "^0.1",
         "ender/runtime": "^0.1",
         "ender/storage": "^0.1.0-alpha.18.2",
-        "ender/storage-config": "^0.1"
+        "ender/storage-config": "^0.1",
+        "ender/text-manager": "^0.1"
     },
     "suggest": {
         "ender/webapp": "Required for WebKernel (0.1.0-alpha.18 or later)",
+        "ender/asset": "Required for standalone asset installation and publication commands",
         "ender/http-kernel": "Required for API applications and RouteLoader",
         "ext-yaml": "Optional YAML application configuration and translation catalogs",
         "ender/doctrine-dbal": "Required for SQLite/MySQL configuration storage",

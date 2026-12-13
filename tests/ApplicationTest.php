@@ -12,6 +12,7 @@ use GalacticShrine\Ender\Storage\Exception\StorageConflictException;
 use GalacticShrine\Ender\TextManager\TextManager;
 use GalacticShrine\Ender\WebAppBundle\WebApplication;
 use GalacticShrine\Odyssey\Environment\Environment;
+use GalacticShrine\Translation\Contracts\ExceptionMessages;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
@@ -32,6 +33,13 @@ final class FailingStoredModule implements ModuleInterface
         $Services->Get(Runtime::class)->OnTerminate(static function (): void { self::$Terminated = true; });
         throw new \RuntimeException('private startup failure');
     }
+}
+abstract class AbstractStoredModule implements ModuleInterface {}
+
+final class ConstructorStoredModule implements ModuleInterface
+{
+    public function __construct(string $Required) {}
+    public function Register(Container $Services, Configuration $Configuration): void {}
 }
 
 final class ApplicationTest extends TestCase
@@ -114,12 +122,13 @@ final class ApplicationTest extends TestCase
         $Document = $this->Document();
         $Document['parameters']['framework'] = [
             'locale' => 'en', 'locales' => ['en', 'fr', 'ja'], 'translation_fallback_locale' => 'fr',
-            'translation_directories' => ['translations', '%project_dir%/overrides', 'missing'],
+            'translation_directories' => ['Translate', 'translations', '%project_dir%/overrides', 'missing'],
         ];
         $Document['parameters']['odyssey']['cache'] = true;
         unset($Document['environments']['test']['parameters']['framework']);
         self::assertSame(0, $this->Console(['config:init', '--file=' . $this->Seed($Document), '--execute'])[0]);
         mkdir($this->Root . '/translations');
+        mkdir($this->Root . '/Translate');
         mkdir($this->Root . '/templates');
         mkdir($this->Root . '/overrides');
         file_put_contents($this->Root . '/translations/account.en.json', '{"greeting":"JSON","legacy":"JSON kept"}');
@@ -131,6 +140,12 @@ item: "{count, plural, other {# 件}}"
 YAML);
         file_put_contents($this->Root . '/translations/account.fr.yaml', 'fallback: "Secours"');
         file_put_contents($this->Root . '/translations/http.ja.yaml', 'ender.http.not_found: "ページなし"');
+        file_put_contents($this->Root . '/Translate/Message.en.json', '{"catalogue.label":"Message"}');
+        file_put_contents($this->Root . '/Translate/Exception.en.json', '{"catalogue.label":"Exception"}');
+        file_put_contents($this->Root . '/Translate/Console.en.json', '{"catalogue.label":"Console"}');
+        file_put_contents($this->Root . '/Translate/LocaleName.en.json', '{"catalogue.label":"Locale name"}');
+        file_put_contents($this->Root . '/Translate/News.en.json', '{"catalogue.label":"News"}');
+        file_put_contents($this->Root . '/Translate/message.fr.json', '{"catalogue.label":"Message historique"}');
         file_put_contents($this->Root . '/overrides/account.ja.json', '{"greeting":"ようこそ {name}"}');
         file_put_contents($this->Root . '/templates/example.odyssey', <<<'ODYSSEY'
 {{ 'greeting' | trans('account', params) }} | {{ 'item' | trans('account', params) }} | {{ 'fallback' | trans('account') }}
@@ -142,6 +157,11 @@ ODYSSEY);
             $Web = $Services->Get(WebApplication::class);
             $Odyssey = $Services->Get(Environment::class);
             $Text = $Services->Get(TextManager::class);
+            foreach (['messages' => 'Message', 'exceptions' => 'Exception', 'console' => 'Console',
+                'locale-name' => 'Locale name', 'news' => 'News'] as $Domain => $Value) {
+                self::assertSame($Value, $Text->Translate('catalogue.label', Locale: 'en', Domain: $Domain));
+            }
+            self::assertSame('Message historique', $Text->Translate('catalogue.label', Locale: 'fr', Domain: 'messages'));
             $Web->Router()->Add(['GET'], '/view', fn () => $Web->View('example.odyssey', ['params' => ['name' => '<Ada>', 'count' => 3]]));
             self::assertSame('JSON kept', $Text->Translate('legacy', Locale: 'en', Domain: 'account'));
             self::assertSame('Hello', $Text->Translate('greeting', Locale: 'en', Domain: 'account'));
@@ -282,6 +302,57 @@ ODYSSEY);
         self::assertStringNotContainsString('private startup failure', $Response->Content);
     }
 
+    public static function InvalidModuleClasses(): array
+    {
+        return [
+            'package absent' => ['Fixture\\AbsentModule'],
+            'wrong contract' => [\stdClass::class],
+            'abstract' => [AbstractStoredModule::class],
+            'required argument' => [ConstructorStoredModule::class],
+        ];
+    }
+
+    #[DataProvider('InvalidModuleClasses')]
+    public function testOnlyActiveModulesNeedAnInstalledNoArgumentImplementation(string $Class): void
+    {
+        $Bootstrap = $this->Select('json');
+        $Document = $this->Document();
+        $Document['modules'][$Class] = ['all' => true, 'test' => false];
+        $Storage = $Bootstrap->Open(true);
+        try {
+            $Storage->Initialize();
+            $Storage->Store->Save($Bootstrap->Key, 0, $Document);
+            $Kernel = new WebKernel($this->Root);
+            self::assertSame(200, $Kernel->Handle(new Request('GET', '/hello/Luna'))->StatusCode);
+
+            $Document['environments']['test']['modules'][$Class] = ['test' => true];
+            $Storage->Store->Save($Bootstrap->Key, 1, $Document);
+            try {
+                $Kernel->Boot();
+                self::fail('An invalid active module was accepted.');
+            } catch (\UnexpectedValueException $Error) {
+                self::assertSame('ender.config.module_incompatible', ExceptionMessages::FindAttached($Error)?->Key);
+                self::assertStringContainsString($Class, $Error->getMessage());
+            } finally { $Kernel->Terminate(); }
+
+            $Response = $Kernel->Handle(new Request('GET', '/hello/Luna'));
+            self::assertSame(500, $Response->StatusCode);
+            self::assertSame('Application startup failed.', $Response->Content);
+        } finally { $Storage->Close(); }
+    }
+
+    public function testModuleActivationValuesMustBeBooleans(): void
+    {
+        $Document = $this->Document();
+        $Document['modules'][FailingStoredModule::class] = ['test' => 'true'];
+        try {
+            ConfigurationDocument::Validate($Document);
+            self::fail('A string activation was accepted.');
+        } catch (\InvalidArgumentException $Error) {
+            self::assertSame('ender.config.module_activation_invalid', ExceptionMessages::FindAttached($Error)?->Key);
+        }
+    }
+
     public function testMissingYamlExtensionHasAnExplicitError(): void
     {
         if (extension_loaded('yaml')) { $this->markTestSkipped('Absence-only test; YAML installed.'); }
@@ -301,11 +372,14 @@ ODYSSEY);
     public function testAssetsDoNotDeleteStoredConfiguration(): void
     {
         $this->Initialize();
-        mkdir($this->Root . '/assets');
-        file_put_contents($this->Root . '/assets/app.css', 'body{}');
+        mkdir($this->Root . '/assets/CSS', 0700, true);
+        file_put_contents($this->Root . '/assets/CSS/app.css', 'body{}');
         mkdir($this->Root . '/public');
         self::assertSame(0, $this->Console(['assets:install'])[0]);
-        self::assertSame('body{}', file_get_contents($this->Root . '/public/assets/app.css'));
+        self::assertFileDoesNotExist($this->Root . '/public/CSS/app.css');
+        self::assertSame(0, $this->Console(['assets:publish'])[0]);
+        $Asset = $this->Root . '/public/CSS/app.' . hash('sha256', 'body{}') . '.css';
+        self::assertSame('body{}', file_get_contents($Asset));
         self::assertStringContainsString('revision: 1', $this->Console(['config:status'])[1]);
     }
 }

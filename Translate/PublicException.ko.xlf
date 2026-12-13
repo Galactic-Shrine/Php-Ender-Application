@@ -1,0 +1,83 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<xliff version="1.2" xmlns="urn:oasis:names:tc:xliff:document:1.2">
+  <file source-language="en" target-language="ko" datatype="plaintext" original="PublicException">
+    <body>
+      <trans-unit id="ender.application.startup_failed" xml:space="preserve"><source>Application startup failed.</source><target>신청 시작 실패.</target></trans-unit>
+      <trans-unit id="ender.application.cli_startup_failed" xml:space="preserve"><source>Application startup failed. See var/log/application.log. Initialize configuration with config:init if needed.</source><target>애플리케이션 시작 실패. var/log/application.log를 참조하십시오. config:init로 구성을 초기화합니다.</target></trans-unit>
+      <trans-unit id="ender.storage.configuration_read_conflict" xml:space="preserve"><source>The configuration changed while it was being read.</source><target>설정이 변경되었는지 읽습니다.</target></trans-unit>
+      <trans-unit id="ender.storage.configuration_exists" xml:space="preserve"><source>This configuration already exists.</source><target>이 구성은 이미 존재합니다.</target></trans-unit>
+      <trans-unit id="ender.storage.configuration_write_conflict" xml:space="preserve"><source>The configuration has changed. Reload it and retry.</source><target>구성이 변경되었습니다. 다시로드하고 재시동합니다.</target></trans-unit>
+      <trans-unit id="ender.storage.migration_target_exists" xml:space="preserve"><source>The configuration migration target already exists.</source><target>구성 마이그레이션 대상이 이미 존재합니다.</target></trans-unit>
+      <trans-unit id="ender.config.application_directory_unavailable" xml:space="preserve"><source>The application directory is unavailable.</source><target>Application 디렉토리는 사용할 수 없습니다.</target></trans-unit>
+      <trans-unit id="ender.config.application_location_invalid" xml:space="preserve"><source>The application location or environment is invalid.</source><target>신청 위치 또는 환경은 유효하지 않습니다.</target></trans-unit>
+      <trans-unit id="ender.config.backend_invalid" xml:space="preserve"><source>The configuration storage type is invalid.</source><target>구성 저장 유형은 유효하지 않습니다.</target></trans-unit>
+      <trans-unit id="ender.config.backend_unavailable" xml:space="preserve"><source>The selected configuration storage is unavailable.</source><target>선택된 구성 저장은 사용할 수 없습니다.</target></trans-unit>
+      <trans-unit id="ender.config.cache_setting_invalid" xml:space="preserve"><source>The configuration cache setting is invalid.</source><target>설정 캐시 설정은 유효하지 않습니다.</target></trans-unit>
+      <trans-unit id="ender.config.command_definition_invalid" xml:space="preserve"><source>The command configuration is invalid.</source><target>명령 설정은 유효하지 않습니다.</target></trans-unit>
+      <trans-unit id="ender.config.connection_conversion_required" xml:space="preserve"><source>The connection definition requires explicit conversion.</source><target>연결 정의는 명시된 변환을 요구합니다.</target></trans-unit>
+      <trans-unit id="ender.config.connection_port_invalid" xml:space="preserve"><source>A connection port in the environment settings is invalid.</source><target>환경 설정의 연결 포트는 유효하지 않습니다.</target></trans-unit>
+      <trans-unit id="ender.config.connection_prefix_invalid" xml:space="preserve"><source>The separate connection settings are invalid.</source><target>별도의 연결 설정은 유효하지 않습니다.</target></trans-unit>
+      <trans-unit id="ender.config.controller_action_invalid" xml:space="preserve"><source>A declared route points to an invalid action.</source><target>잘못된 행동에 대한 선언 된 경로 포인트.</target></trans-unit>
+      <trans-unit id="ender.config.controller_definition_invalid" xml:space="preserve"><source>A controller is unavailable or has an invalid definition.</source><target>컨트롤러는 사용할 수 없거나 잘못된 정의가 있습니다.</target></trans-unit>
+      <trans-unit id="ender.config.controllers_invalid" xml:space="preserve"><source>The configured controller list is invalid.</source><target>구성 컨트롤러 목록은 유효하지 않습니다.</target></trans-unit>
+      <trans-unit id="ender.config.database_backend_invalid" xml:space="preserve"><source>The application database type is not supported.</source><target>Application Database 타입은 지원되지 않습니다.</target></trans-unit>
+      <trans-unit id="ender.config.database_mode_invalid" xml:space="preserve"><source>The database configuration mode is invalid.</source><target>데이터베이스 설정 모드는 유효하지 않습니다.</target></trans-unit>
+      <trans-unit id="ender.config.document_schema_invalid" xml:space="preserve"><source>The document has an unsupported configuration schema.</source><target>문서에는 지원되지 않은 구성 스키마가 있습니다.</target></trans-unit>
+      <trans-unit id="ender.config.environment_settings_invalid" xml:space="preserve"><source>The configuration for an environment is invalid.</source><target>환경의 구성은 유효하지 않습니다.</target></trans-unit>
+      <trans-unit id="ender.config.environment_value_missing" xml:space="preserve"><source>A required environment setting is missing.</source><target>필요한 환경 설정이 누락됩니다.</target></trans-unit>
+      <trans-unit id="ender.config.environments_invalid" xml:space="preserve"><source>The configuration must list the available environments by name.</source><target>구성은 이름에 의한 사용 가능한 환경을 나열해야 합니다.</target></trans-unit>
+      <trans-unit id="ender.config.export_destination_invalid" xml:space="preserve"><source>Choose a new, writable destination for the configuration export.</source><target>구성 수출을 위한 새로운, writable 목적지를 선택하십시오.</target></trans-unit>
+      <trans-unit id="ender.config.export_write_failed" xml:space="preserve"><source>The configuration export could not be written.</source><target>구성 수출은 서면 할 수 없습니다.</target></trans-unit>
+      <trans-unit id="ender.config.import_file_invalid" xml:space="preserve"><source>The import requires a readable JSON file of at most {limit} KiB.</source><target>가져오려면 {limit}KiB 이하의 읽을 수 있는 JSON 파일이 필요합니다.</target></trans-unit>
+      <trans-unit id="ender.config.import_structure_invalid" xml:space="preserve"><source>The imported configuration must be a JSON object.</source><target>수입된 구성은 JSON 객체이어야 합니다.</target></trans-unit>
+      <trans-unit id="ender.config.initialization_conflict" xml:space="preserve"><source>The application configuration already exists. Import changes using the current revision.</source><target>응용 프로그램 구성이 이미 존재합니다. 현재 개정을 사용하여 변경 사항을 가져옵니다.</target></trans-unit>
+      <trans-unit id="ender.config.initialization_required" xml:space="preserve"><source>The application configuration must be initialized.</source><target>Application 구성은 초기화되어야 합니다.</target></trans-unit>
+      <trans-unit id="ender.config.installation_log_invalid" xml:space="preserve"><source>The configuration contains invalid installation records.</source><target>구성에는 잘못된 설치 레코드가 포함되어 있습니다.</target></trans-unit>
+      <trans-unit id="ender.config.layout_invalid" xml:space="preserve"><source>The configuration storage layout is invalid.</source><target>설정 저장 레이아웃은 유효하지 않습니다.</target></trans-unit>
+      <trans-unit id="ender.config.memory_storage_option_invalid" xml:space="preserve"><source>The in-memory storage setting is invalid.</source><target>in-memory 저장 설정은 유효하지 않습니다.</target></trans-unit>
+      <trans-unit id="ender.config.memory_storage_options_conflict" xml:space="preserve"><source>In-memory storage and file-based storage cannot be selected together.</source><target>In-memory 저장 및 파일 기반 스토리지는 함께 선택할 수 없습니다.</target></trans-unit>
+      <trans-unit id="ender.config.migration_export_invalid" xml:space="preserve"><source>The exported configuration is invalid.</source><target>수출된 윤곽은 무효합니다.</target></trans-unit>
+      <trans-unit id="ender.config.migration_export_required" xml:space="preserve"><source>Provide a readable configuration export of at most {limit} KiB.</source><target>{limit}KiB 이하의 읽을 수 있는 내보낸 구성 파일을 제공하세요.</target></trans-unit>
+      <trans-unit id="ender.config.migration_revision_invalid" xml:space="preserve"><source>The migration requires a positive source revision.</source><target>마이그레이션은 긍정적 인 소스 개정을 요구합니다.</target></trans-unit>
+      <trans-unit id="ender.config.migration_target_incompatible" xml:space="preserve"><source>The selected configuration storage does not meet the migration requirements.</source><target>선택한 구성 저장은 마이그레이션 요구 사항을 충족하지 않습니다.</target></trans-unit>
+      <trans-unit id="ender.config.migration_verification_failed" xml:space="preserve"><source>The migrated configuration could not be verified. Retain the source export.</source><target>migrated 윤곽은 확인되지 않을 수 있었습니다. 근원 수출을 유지합니다.</target></trans-unit>
+      <trans-unit id="ender.config.module_activation_invalid" xml:space="preserve"><source>The module activation setting is invalid.</source><target>모듈 활성화 설정은 유효하지 않습니다.</target></trans-unit>
+      <trans-unit id="ender.config.module_definition_invalid" xml:space="preserve"><source>A module has an invalid configuration.</source><target>모듈에는 잘못된 구성이 있습니다.</target></trans-unit>
+      <trans-unit id="ender.config.module_incompatible" xml:space="preserve"><source>A configured application module is incompatible.</source><target>설정된 Application 모듈은 incompatible 입니다.</target></trans-unit>
+      <trans-unit id="ender.config.protected_connection_in_document" xml:space="preserve"><source>Protected connection settings must be supplied by the environment.</source><target>보호된 연결 조정은 환경에 의해 공급되어야 합니다.</target></trans-unit>
+      <trans-unit id="ender.config.protected_connection_mismatch" xml:space="preserve"><source>The export is incompatible with the selected environment’s connection profile.</source><target>수출은 선택한 환경의 연결 프로파일과 호환됩니다.</target></trans-unit>
+      <trans-unit id="ender.config.protected_connection_override" xml:space="preserve"><source>The saved configuration cannot replace the protected connection.</source><target>저장된 구성은 보호된 연결을 대체할 수 없습니다.</target></trans-unit>
+      <trans-unit id="ender.config.protected_profile_invalid" xml:space="preserve"><source>The connection profile is invalid.</source><target>연결 프로필은 유효하지 않습니다.</target></trans-unit>
+      <trans-unit id="ender.config.revision_invalid" xml:space="preserve"><source>The configuration revision is invalid.</source><target>설정 개정은 유효하지 않습니다.</target></trans-unit>
+      <trans-unit id="ender.config.route_definition_invalid" xml:space="preserve"><source>A route has an invalid configuration.</source><target>경로는 잘못된 구성이 있습니다.</target></trans-unit>
+      <trans-unit id="ender.config.route_methods_required" xml:space="preserve"><source>The configured route requires a list of HTTP methods.</source><target>설정된 경로는 HTTP 메소드의 목록이 필요합니다.</target></trans-unit>
+      <trans-unit id="ender.config.schema_field_unknown" xml:space="preserve"><source>The configuration contains an undeclared field.</source><target>구성에는 undeclared 필드가 포함되어 있습니다.</target></trans-unit>
+      <trans-unit id="ender.config.schema_identifier_invalid" xml:space="preserve"><source>A configuration identifier is invalid.</source><target>구성 식별자는 유효하지 않습니다.</target></trans-unit>
+      <trans-unit id="ender.config.schema_package_conflict" xml:space="preserve"><source>A built-in configuration package cannot be replaced.</source><target>내장 구성 패키지를 대체 할 수 없습니다.</target></trans-unit>
+      <trans-unit id="ender.config.schema_package_invalid" xml:space="preserve"><source>A configuration package declaration is invalid.</source><target>구성 패키지 선언은 유효하지 않습니다.</target></trans-unit>
+      <trans-unit id="ender.config.schema_package_unknown" xml:space="preserve"><source>The configuration refers to an undeclared package.</source><target>구성은 undeclared 패키지를 나타냅니다.</target></trans-unit>
+      <trans-unit id="ender.config.schema_provider_invalid" xml:space="preserve"><source>The configuration schema provider is invalid.</source><target>구성 schema 공급자는 유효하지 않습니다.</target></trans-unit>
+      <trans-unit id="ender.config.schema_type_invalid" xml:space="preserve"><source>A configuration type is invalid.</source><target>구성 유형은 유효하지 않습니다.</target></trans-unit>
+      <trans-unit id="ender.config.schema_value_invalid" xml:space="preserve"><source>A configuration value does not match the required type.</source><target>구성 값은 필수 입력과 일치하지 않습니다.</target></trans-unit>
+      <trans-unit id="ender.config.section_invalid" xml:space="preserve"><source>A configuration section has an invalid structure.</source><target>구성 섹션에는 잘못된 구조가 있습니다.</target></trans-unit>
+      <trans-unit id="ender.config.section_missing" xml:space="preserve"><source>A required configuration section is missing.</source><target>필수 구성 섹션이 누락되어 있습니다.</target></trans-unit>
+      <trans-unit id="ender.config.separate_storage_conflict" xml:space="preserve"><source>Separate storage requires different database destinations.</source><target>분리된 저장은 다른 데이타베이스 목적지를 요구합니다.</target></trans-unit>
+      <trans-unit id="ender.config.service_definition_invalid" xml:space="preserve"><source>A service has an invalid definition.</source><target>서비스에는 잘못된 정의가 있습니다.</target></trans-unit>
+      <trans-unit id="ender.config.service_factory_unavailable" xml:space="preserve"><source>A configured service could not be created.</source><target>구성된 서비스는 만들 수 없습니다.</target></trans-unit>
+      <trans-unit id="ender.config.service_options_invalid" xml:space="preserve"><source>A service has invalid options.</source><target>서비스에는 잘못된 옵션이 있습니다.</target></trans-unit>
+      <trans-unit id="ender.config.shared_storage_incompatible" xml:space="preserve"><source>The selected configuration storage cannot share the application database.</source><target>선택한 구성 저장은 애플리케이션 데이터베이스를 공유할 수 없습니다.</target></trans-unit>
+      <trans-unit id="ender.config.storage_create_failed" xml:space="preserve"><source>The configuration storage could not be created.</source><target>구성 저장을 만들 수 없습니다.</target></trans-unit>
+      <trans-unit id="ender.config.storage_layout_conflict" xml:space="preserve"><source>The current configuration storage requires an explicit migration.</source><target>현재 구성 저장은 명시된 마이그레이션을 요구합니다.</target></trans-unit>
+      <trans-unit id="ender.config.storage_transaction_incompatible" xml:space="preserve"><source>Configuration storage requires an independent operation.</source><target>구성 저장은 독립적인 가동을 요구합니다.</target></trans-unit>
+      <trans-unit id="ender.config.stored_record_incomplete" xml:space="preserve"><source>The saved configuration is incomplete.</source><target>저장된 구성은 불완전합니다.</target></trans-unit>
+      <trans-unit id="ender.config.table_backend_incompatible" xml:space="preserve"><source>The database is incompatible with the configured storage layout.</source><target>데이터베이스는 구성된 스토리지 레이아웃과 호환됩니다.</target></trans-unit>
+      <trans-unit id="ender.config.template_connection_required" xml:space="preserve"><source>The configuration template requires connection settings.</source><target>구성 템플릿은 연결 설정이 필요합니다.</target></trans-unit>
+      <trans-unit id="ender.config.translation_locations_invalid" xml:space="preserve"><source>The configured translation locations are invalid.</source><target>설정된 번역 위치는 유효하지 않습니다.</target></trans-unit>
+      <trans-unit id="ender.routing.activation_target_missing" xml:space="preserve"><source>A route activation refers to an undeclared route.</source><target>경로 활성화는 undeclared 노선을 나타냅니다.</target></trans-unit>
+      <trans-unit id="ender.routing.attribute_name_duplicate" xml:space="preserve"><source>The same name is used by more than one declared route.</source><target>같은 이름은 1 개 이상의 선언 노선에 의해 사용됩니다.</target></trans-unit>
+      <trans-unit id="ender.routing.endpoint_conflict" xml:space="preserve"><source>Two routes use the same endpoint.</source><target>두 개의 노선은 동일한 엔드포인트를 사용합니다.</target></trans-unit>
+      <trans-unit id="ender.routing.name_conflict" xml:space="preserve"><source>A route name is declared in more than one place.</source><target>경로 이름은 1 개 이상의 장소에서 선언됩니다.</target></trans-unit>
+      <trans-unit id="ender.config.discovery_scope_invalid" xml:space="preserve"><source>The application service discovery scope is invalid.</source><target>Application service discovery 범위는 유효하지 않습니다.</target></trans-unit>
+    </body>
+  </file>
+</xliff>

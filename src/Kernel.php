@@ -2,10 +2,14 @@
 declare(strict_types=1);
 namespace GalacticShrine\Ender\Application;
 
+use GalacticShrine\Translation\Contracts\ExceptionMessages;
 use GalacticShrine\Ender\Console\Application;
 use GalacticShrine\Ender\Console\Output\OutputInterface;
 use GalacticShrine\Ender\DependencyInjection\Container;
+use GalacticShrine\Ender\ExceptionBundle\ExceptionCatalog;
+use GalacticShrine\Ender\HttpFoundation\Request;
 use GalacticShrine\Ender\Runtime\Runtime;
+use GalacticShrine\Ender\TextManager\TextManager;
 
 /** Shared lifecycle: all application definitions come from one selected persisted store. */
 class Kernel
@@ -13,17 +17,24 @@ class Kernel
     protected ?Runtime $Runtime = null;
     protected Configuration $Configuration;
     protected ConfigurationLoader $Loader;
+    /** @var array<class-string, \ReflectionClass> */
+    protected array $DiscoveredServices = [];
 
     public function __construct(protected readonly string $ProjectDirectory)
     {
-        if (!is_dir($ProjectDirectory)) { throw new \InvalidArgumentException('Application directory does not exist.'); }
+        if (!is_dir($ProjectDirectory)) {
+            throw ExceptionMessages::Attach(
+                new \InvalidArgumentException('Application directory does not exist.'),
+                'ender.config.application_directory_unavailable',
+            );
+        }
     }
 
     public function Boot(): void
     {
         if ($this->Runtime !== null) { return; }
         $Bootstrap = Bootstrap::FromDirectory($this->ProjectDirectory);
-        $this->Loader = new ConfigurationLoader($this->ProjectDirectory, $Bootstrap->Environment, $Bootstrap->Cache());
+        $this->Loader = new ConfigurationLoader($this->ProjectDirectory, $Bootstrap->Environment, $Bootstrap->Cache(), $Bootstrap->Database);
         $Storage = $Bootstrap->Open();
         try { $this->Configuration = $this->Loader->Load($Storage->Store, $Bootstrap->Key); }
         finally { $Storage->Close(); }
@@ -33,17 +44,20 @@ class Kernel
             $this->Runtime->Boot(false);
             $Services = $this->Runtime->Services();
             $Services->Set(Configuration::class, $this->Configuration);
-            $Console = $this->ManagementConsole();
+            $Texts = $Services->Has(TextManager::class) ? $Services->Get(TextManager::class) : null;
+            $Console = $this->ManagementConsole($this->Configuration, $Texts);
             $Console->Add(new AboutCommand($this->Configuration));
-            $Console->Add(new AssetInstallCommand($this->ProjectDirectory));
             $Services->Set(Application::class, $Console);
             ServiceLoader::Load($Definitions['services'], $Services, $this->Configuration);
-            foreach ($Definitions['modules'] as $Class => $Environments) {
-                if (($Environments[$Bootstrap->Environment] ?? $Environments['all'] ?? false) !== true) { continue; }
-                $Module = new $Class();
-                if (!$Module instanceof ModuleInterface) { throw new \UnexpectedValueException('Application modules must implement ModuleInterface.'); }
-                $Module->Register($Services, $this->Configuration);
+            if ($Bootstrap->Database !== null) {
+                $Services->Factory(\Doctrine\DBAL\Connection::class, function () use ($Bootstrap): \Doctrine\DBAL\Connection {
+                    $Connection = $this->CreateDatabaseConnection($Bootstrap->Database, $this->Configuration);
+                    $this->Runtime->OnTerminate(static fn () => $Connection->close());
+                    return $Connection;
+                });
             }
+            $this->RegisterModules($Definitions['modules'], $Services);
+            $this->DiscoveredServices = ServiceDiscovery::Register($this->ProjectDirectory, $this->DiscoveryPaths(), $Services);
             foreach ($Definitions['commands'] as $Id) { $Console->Add($Services->Get($Id)); }
             $this->AfterBoot();
         } catch (\Throwable $Error) {
@@ -52,18 +66,70 @@ class Kernel
         }
     }
 
+    private function RegisterModules(array $Modules, Container $Services): void
+    {
+        $Environment = $this->Configuration->Environment;
+        foreach ($Modules as $Class => $Environments) {
+            if (($Environments[$Environment] ?? $Environments['all'] ?? false) !== true) { continue; }
+            $Module = is_subclass_of($Class, ModuleInterface::class) ? new \ReflectionClass($Class) : null;
+            if ($Module === null || !$Module->isInstantiable() || ($Module->getConstructor()?->getNumberOfRequiredParameters() ?? 0) > 0) {
+                throw ExceptionMessages::Attach(
+                    new \UnexpectedValueException("Invalid application module '$Class': expected an installed, instantiable "
+                        . 'ModuleInterface implementation with no required constructor arguments.'),
+                    'ender.config.module_incompatible',
+                );
+            }
+            $Module->newInstance()->Register($Services, $this->Configuration);
+        }
+    }
+
     protected function CreateRuntime(Configuration $Configuration): Runtime { return new Runtime($this->ProjectDirectory); }
+    /** Code-owned customization for DBAL types/middlewares; coordinates remain in the protected profile. */
+    protected function CreateDatabaseConnection(DatabaseProfile $Database, Configuration $Configuration): \Doctrine\DBAL\Connection { return $Database->Connect(); }
     protected function AfterBoot(): void {}
+    /** @return array<string, string> Namespace prefixes mapped to project-relative directories. */
+    protected function DiscoveryPaths(): array { return []; }
     public function Services(): Container { $this->Boot(); return $this->Runtime->Services(); }
 
-    private function ManagementConsole(): Application
+    protected function ExceptionTranslations(string $Default = 'en'): TextManager
     {
-        $Console = new Application($this->Report(...));
+        $Texts = new TextManager($Default);
+        ExceptionCatalog::populate($Texts);
+        return $Texts;
+    }
+
+    protected function RequestLocale(Request $Request, Configuration $Configuration, string $Default): string
+    {
+        $Requested = $Request->QueryParameter('lang');
+        $Requested = is_string($Requested) ? TextManager::normalizeLanguage($Requested) : null;
+        if ($Requested !== null) {
+            foreach ($Configuration->Get('framework.locales', ['fr', 'en']) as $Locale) {
+                if (is_string($Locale) && TextManager::normalizeLanguage($Locale) === $Requested) {
+                    return $Requested;
+                }
+            }
+        }
+        $Locale = $Configuration->Get('framework.locale', $Default);
+        return TextManager::normalizeLanguage($Locale) ?? $Locale;
+    }
+
+    private function ManagementConsole(?Configuration $Configuration = null, ?TextManager $Texts = null): Application
+    {
+        $Locale = $Configuration?->Get('framework.locale', 'en') ?? 'en';
+        $Fallback = $Configuration?->Get('framework.translation_fallback_locale', 'en') ?? 'en';
+        $Console = new Application($this->Report(...), $Texts ?? $this->ExceptionTranslations($Fallback), $Locale);
+        $Console->Add(new ConfigurationMigrationCommand($this->ProjectDirectory));
         foreach (['init', 'status', 'export', 'import'] as $Operation) {
             $Console->Add(new ConfigurationCommand($this->ProjectDirectory, $Operation));
         }
+        if (class_exists(\GalacticShrine\Ender\Asset\AssetPublisher::class)) {
+            $Console->Add(new AssetInstallCommand($this->ProjectDirectory));
+            foreach (['publish', 'restore', 'prune'] as $Operation) {
+                $Console->Add(new AssetCommand($this->ProjectDirectory, $Operation));
+            }
+        }
         if (class_exists(\GalacticShrine\Ender\Recipes\RecipeCommand::class)) {
-            foreach (['list', 'plan', 'apply', 'remove'] as $Operation) {
+            foreach (['list', 'plan', 'apply', 'update', 'remove', 'status', 'reconcile'] as $Operation) {
                 $Console->Add(new \GalacticShrine\Ender\Recipes\RecipeCommand($this->ProjectDirectory, $Operation));
             }
         }
@@ -74,7 +140,9 @@ class Kernel
     {
         try {
             $Name = $Arguments[0] ?? '';
-            if (str_starts_with($Name, 'config:') || str_starts_with($Name, 'recipes:') || ($Name === 'help' && (str_starts_with($Arguments[1] ?? '', 'config:') || str_starts_with($Arguments[1] ?? '', 'recipes:')))) {
+            $Requested = $Name === 'help' ? ($Arguments[1] ?? '') : $Name;
+            if (str_starts_with($Requested, 'config:') || str_starts_with($Requested, 'recipes:')
+                || (str_starts_with($Requested, 'assets:') && in_array(substr($Requested, 7), AssetCommand::OPERATIONS, true))) {
                 return $this->ManagementConsole()->Run($Arguments, $Output);
             }
             $this->Boot();
@@ -90,6 +158,7 @@ class Kernel
     {
         $Runtime = $this->Runtime;
         $this->Runtime = null;
+        $this->DiscoveredServices = [];
         $Runtime?->Terminate();
     }
 
@@ -97,6 +166,10 @@ class Kernel
     {
         $Directory = $this->ProjectDirectory . '/var/log';
         if (!is_dir($Directory)) { @mkdir($Directory, 0700, true); }
-        error_log(date('c') . ' ' . $Error . "\n", 3, $Directory . '/application.log');
+        $Environment = $_SERVER['APP_ENV'] ?? $_ENV['APP_ENV'] ?? getenv('APP_ENV');
+        $Diagnostic = $Environment === 'prod'
+            ? sprintf('%s at %s:%d', $Error::class, basename($Error->getFile()), $Error->getLine())
+            : (string) $Error;
+        error_log(date('c') . ' ' . $Diagnostic . "\n", 3, $Directory . '/application.log');
     }
 }

@@ -2,6 +2,7 @@
 declare(strict_types=1);
 namespace GalacticShrine\Ender\Application;
 
+use GalacticShrine\Translation\Contracts\ExceptionMessages;
 use GalacticShrine\Ender\DependencyInjection\Container;
 
 final class ServiceLoader
@@ -14,12 +15,17 @@ final class ServiceLoader
                 if (isset($Definition['factory'])) {
                     [$Target, $Method] = $Definition['factory'];
                     if (str_starts_with($Target, '@')) { $Target = $Container->Get(substr($Target, 1)); }
-                    if (!is_callable([$Target, $Method])) { throw new \RuntimeException('Configured service factory is not callable.'); }
+                    if (!is_callable([$Target, $Method])) {
+                        throw ExceptionMessages::Attach(
+                            new \RuntimeException('Configured service factory is not callable.'),
+                            'ender.config.service_factory_unavailable',
+                        );
+                    }
                     return ([$Target, $Method])(...$Arguments);
                 }
                 $Class = $Definition['class'];
                 return new $Class(...$Arguments);
-            }, $Definition['shared'] ?? true);
+            }, $Definition['shared'] ?? true, $Definition['class'] ?? null);
         }
     }
 
