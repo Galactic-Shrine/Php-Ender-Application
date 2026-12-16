@@ -5,6 +5,7 @@
 <p align="center"><strong>Nom court</strong> Ender Application<br />
 <strong>Acronyme</strong> G.S.E.A.<br />
 <strong>Langage</strong> PHP 8.4 minimum<br />
+<strong>Ender 1.x</strong> PHP 8.4 et 8.5<br />
 <strong>Dépôt</strong> Php-Ender-Application<br />
 <strong>Paquet Composer</strong> ender/application</p>
 
@@ -27,7 +28,7 @@
   <tbody>
     <tr>
       <td align="center">
-        <a href="https://github.com/GsKizuna"><img src="https://avatars.githubusercontent.com/u/2974534?v=4&amp;s=80" width="80" alt=""/><br/><strong>GS Kizuna</strong></a><br/>
+        <a href="https://github.com/GsKizuna"><img src="https://avatars.githubusercontent.com/u/2974534?v=4&amp;s=80" width="80" alt=""/><br/><strong>GsKizuna</strong></a><br/>
         <a href="https://github.com/Galactic-Shrine/Php-Ender-Application/commits?author=GsKizuna" title="Code">💻 Code</a>
       </td>
     </tr>
