@@ -8,6 +8,7 @@ use GalacticShrine\Ender\Console\Output\OutputInterface;
 use GalacticShrine\Ender\DependencyInjection\Container;
 use GalacticShrine\Ender\ExceptionBundle\ExceptionCatalog;
 use GalacticShrine\Ender\HttpFoundation\Request;
+use GalacticShrine\Ender\HttpFoundation\Response;
 use GalacticShrine\Ender\Runtime\Runtime;
 use GalacticShrine\Ender\TextManager\TextManager;
 
@@ -17,6 +18,8 @@ class Kernel
     protected ?Runtime $Runtime = null;
     protected Configuration $Configuration;
     protected ConfigurationLoader $Loader;
+    protected ?SiteRouting $SiteRouting = null;
+    private ?Bootstrap $PreparedBootstrap = null;
     /** @var array<class-string, \ReflectionClass> */
     protected array $DiscoveredServices = [];
 
@@ -30,14 +33,44 @@ class Kernel
         }
     }
 
-    public function Boot(): void
+    private function LoadConfiguration(?Request $Request = null): Bootstrap
     {
-        if ($this->Runtime !== null) { return; }
         $Bootstrap = Bootstrap::FromDirectory($this->ProjectDirectory);
         $this->Loader = new ConfigurationLoader($this->ProjectDirectory, $Bootstrap->Environment, $Bootstrap->Cache(), $Bootstrap->Database);
         $Storage = $Bootstrap->Open();
         try { $this->Configuration = $this->Loader->Load($Storage->Store, $Bootstrap->Key); }
         finally { $Storage->Close(); }
+        $this->SiteRouting = SiteRouting::Select($this->Configuration, $Request);
+        return $Bootstrap;
+    }
+
+    /**
+     * [EN] Select the site from the same configuration snapshot used by Boot, before any module or template.
+     * [FR] Sélectionne le site dans l'instantané utilisé par Boot, avant les modules et les vues.
+     */
+    protected function BootForRequest(Request $Request): Request|Response {
+        if ($this->Runtime !== null && $this->SiteRouting !== null) {
+            // A prior Services() or Boot() call had no HTTP authority.
+            $this->Terminate();
+        }
+        if ($this->Runtime === null) {
+            $this->PreparedBootstrap = $this->LoadConfiguration($Request);
+            if ($this->SiteRouting !== null) {
+                if ($this->SiteRouting->Site === null) {
+                    return new Response('', 400, ['cache-control' => 'no-store']);
+                }
+                $Request = $Request->WithAttribute(SiteRouting::ATTRIBUTE, $this->SiteRouting->Site);
+            }
+        }
+        $this->Boot();
+        return $Request;
+    }
+
+    public function Boot(): void
+    {
+        if ($this->Runtime !== null) { return; }
+        $Bootstrap = $this->PreparedBootstrap ?? $this->LoadConfiguration();
+        $this->PreparedBootstrap = null;
         $Definitions = $this->Loader->Definitions();
         try {
             $this->Runtime = $this->CreateRuntime($this->Configuration);
@@ -49,6 +82,9 @@ class Kernel
             $Console->Add(new AboutCommand($this->Configuration));
             $Services->Set(Application::class, $Console);
             ServiceLoader::Load($Definitions['services'], $Services, $this->Configuration);
+            if ($this->SiteRouting !== null) {
+                $Services->Set(SiteRouting::class, $this->SiteRouting);
+            }
             if ($Bootstrap->Database !== null) {
                 $Services->Factory(\Doctrine\DBAL\Connection::class, function () use ($Bootstrap): \Doctrine\DBAL\Connection {
                     $Connection = $this->CreateDatabaseConnection($Bootstrap->Database, $this->Configuration);
@@ -158,6 +194,8 @@ class Kernel
     {
         $Runtime = $this->Runtime;
         $this->Runtime = null;
+        $this->SiteRouting = null;
+        $this->PreparedBootstrap = null;
         $this->DiscoveredServices = [];
         $Runtime?->Terminate();
     }

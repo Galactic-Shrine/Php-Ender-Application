@@ -35,6 +35,16 @@ class WebKernel extends Kernel
             'LocaleResolver' => fn (Request $Request): string => $this->ResolveLocale($Request, $Configuration),
         ];
         $ThemeContext = $this->ResolveThemeContext($Configuration);
+        $Site = $this->SiteRouting?->Site;
+        if ($Site !== null && $ThemeContext !== null && $ThemeContext->Site !== $Site) {
+            throw ExceptionMessages::Attach(
+                new \InvalidArgumentException('The Odyssey theme context belongs to a different site.'),
+                'ender.config.section_invalid',
+            );
+        }
+        if ($Site !== null && $ThemeContext === null && is_dir($TemplatesDirectory)) {
+            $ThemeContext = new ThemeContext($Site, []);
+        }
         if ($ThemeContext !== null) {
             $Options['ThemeContext'] = $ThemeContext;
         }
@@ -107,7 +117,8 @@ class WebKernel extends Kernel
     public function Handle(Request $Request): Response
     {
         try {
-            $this->Boot();
+            $Request = $this->BootForRequest($Request);
+            if ($Request instanceof Response) { return $Request; }
             $Services = $this->Runtime->Services();
             if ($Services->Has(LocaleSelectorModule::SERVICE)) {
                 return $Services->Get(LocaleSelectorModule::SERVICE)->Handle(

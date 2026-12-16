@@ -40,7 +40,8 @@ class ApiKernel extends Kernel
     public function Handle(Request $Request): Response
     {
         try {
-            $this->Boot();
+            $Request = $this->BootForRequest($Request);
+            if ($Request instanceof Response) { return $Request; }
             return $this->Runtime->Services()->Get(HttpKernel::class)->Handle($Request);
         } catch (\Throwable $Error) { $this->Report($Error); return new Response('Application startup failed.', 500); }
         finally { $this->Terminate(); }

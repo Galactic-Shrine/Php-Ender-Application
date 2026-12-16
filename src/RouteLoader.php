@@ -37,6 +37,9 @@ final class RouteLoader
             }
             $Routes[$Name]['enabled'] = $Enabled;
         }
+        if (array_key_exists('multisite', $Definitions['parameters'])) {
+            $Routes = $Services->Get(SiteRouting::class)->Filter($Routes);
+        }
         $Endpoints = [];
         foreach ($Routes as $Name => $Route) {
             if (($Route['enabled'] ?? true) === false) { continue; }
