@@ -14,7 +14,7 @@ final readonly class ConfigurationCommand implements CommandInterface
     public function GetDescription(): string
     {
         return match ($this->Operation) {
-            'init' => 'Initialize the selected configuration store from --file=JSON --execute (never overwrite).',
+            'init' => 'Initialize the selected configuration store from --execute and an optional --file=JSON (never overwrite).',
             'import' => 'Replace a configuration snapshot using --file=JSON --expected-revision=N --execute.',
             'export' => 'Export the stored configuration to a new private --file=JSON (may contain credentials).',
             default => 'Show the selected configuration backend, key and revision without values.',
@@ -32,7 +32,8 @@ final readonly class ConfigurationCommand implements CommandInterface
         }
         $Write = in_array($this->Operation, ['init', 'import'], true);
         $File = $Input->Option('file');
-        if (($this->Operation !== 'status' && (!is_string($File) || $File === ''))
+        $UseDefault = $this->Operation === 'init' && !$Input->HasOption('file');
+        if (($this->Operation !== 'status' && !$UseDefault && (!is_string($File) || $File === ''))
             || ($Write && $Input->Option('execute') !== true)) {
             $Output->Writeln($this->GetDescription(), true); return 2;
         }
@@ -42,6 +43,7 @@ final readonly class ConfigurationCommand implements CommandInterface
         }
         $Bootstrap = Bootstrap::FromDirectory($this->Root);
         if ($Write) {
+            $File = $UseDefault ? $this->InitialFile() : $File;
             if (!is_file($File) || filesize($File) > 524288) {
                 throw ExceptionMessages::Attach(
                     new \RuntimeException('Configuration import requires a JSON file up to 512 KiB.'),
@@ -108,5 +110,13 @@ final readonly class ConfigurationCommand implements CommandInterface
             $Output->Writeln('Backend: ' . $Bootstrap->Backend . '; key: ' . $Bootstrap->Key . '; revision: ' . $Snapshot['revision']);
             return 0;
         } finally { $Storage->Close(); }
+    }
+
+    private function InitialFile(): string
+    {
+        $Preferred = $this->Root . '/config/bootstrap/configuration.initial.json';
+        return file_exists($Preferred) || is_link($Preferred)
+            ? $Preferred
+            : $this->Root . '/resources/configuration.initial.json';
     }
 }

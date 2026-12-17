@@ -95,9 +95,10 @@ final class ApplicationTest extends TestCase
             'routes' => ['hello' => ['path' => '/hello/{name}', 'controller' => [StoredController::class, 'Index']]],
             'environments' => ['test' => ['parameters' => ['greeting' => 'Bonjour', 'framework' => ['locales' => ['fr']]]]]];
     }
-    private function Seed(array $Document): string
+    private function Seed(array $Document, string $RelativePath = 'initial.json'): string
     {
-        $Path = $this->Root . '/initial.json';
+        $Path = $this->Root . '/' . $RelativePath;
+        if (!is_dir(dirname($Path))) { mkdir(dirname($Path), 0700, true); }
         file_put_contents($Path, json_encode($Document, JSON_THROW_ON_ERROR));
         return $Path;
     }
@@ -234,6 +235,70 @@ ODYSSEY);
         self::assertFileDoesNotExist($Bootstrap->Path);
         self::assertFileDoesNotExist($this->Root . '/config/executed');
         self::assertStringNotContainsString($this->Root, $Response->Content);
+    }
+
+    public static function InitialTemplateSelection(): array
+    {
+        return [
+            'bootstrap model only' => [true, false, false, 'Bootstrap'],
+            'legacy model only' => [false, true, false, 'Legacy'],
+            'both models' => [true, true, false, 'Bootstrap'],
+            'explicit path with both models' => [true, true, true, 'Explicit'],
+        ];
+    }
+
+    #[DataProvider('InitialTemplateSelection')]
+    public function testExplicitInitializationResolvesTheInitialTemplateInOrder(
+        bool $New, bool $Legacy, bool $Explicit, string $Expected,
+    ): void {
+        $Bootstrap = $this->Select('json');
+        $Models = [];
+        $Paths = [
+            'Bootstrap' => $New ? 'config/bootstrap/configuration.initial.json' : null,
+            'Legacy' => $Legacy ? 'resources/configuration.initial.json' : null,
+            'Explicit' => $Explicit ? 'custom/configuration.json' : null,
+        ];
+        foreach (array_filter($Paths) as $Name => $Path) {
+            $Document = $this->Document();
+            $Document['environments']['test']['parameters']['greeting'] = $Name;
+            $File = $this->Seed($Document, $Path);
+            $Models[$File] = file_get_contents($File);
+        }
+        $Kernel = new ApiKernel($this->Root);
+        self::assertSame(500, $Kernel->Handle(new Request('GET', '/hello/Luna'))->StatusCode);
+        self::assertDirectoryDoesNotExist($Bootstrap->Path);
+
+        $Arguments = ['config:init', '--execute'];
+        if ($Explicit) { $Arguments[] = '--file=' . $this->Root . '/' . $Paths['Explicit']; }
+        self::assertSame(0, $this->Console($Arguments)[0]);
+        self::assertSame($Expected . ' Luna', $Kernel->Handle(new Request('GET', '/hello/Luna'))->Content);
+        $Storage = $Bootstrap->Open();
+        try {
+            $Snapshot = $Storage->Store->Load($Bootstrap->Key);
+            self::assertSame(1, $Snapshot['revision']);
+            foreach ($Models as $Path => $Original) {
+                self::assertSame($Original, file_get_contents($Path));
+            }
+
+            $Active = $Snapshot['data'];
+            $Active['environments']['test']['parameters']['greeting'] = 'Customized';
+            $Revision = $Storage->Store->Save($Bootstrap->Key, 1, $Active);
+            self::assertSame(1, $this->Console($Arguments)[0]);
+            self::assertSame('Customized Luna', $Kernel->Handle(new Request('GET', '/hello/Luna'))->Content);
+            self::assertSame(['revision' => $Revision, 'data' => $Active], $Storage->Store->Load($Bootstrap->Key));
+        } finally { $Storage->Close(); }
+    }
+
+    public function testInvalidInitialTemplateDoesNotFallBackOrCreateStorage(): void
+    {
+        $Bootstrap = $this->Select('json');
+        $this->Seed($this->Document(), 'resources/configuration.initial.json');
+        $Preferred = $this->Seed($this->Document(), 'config/bootstrap/configuration.initial.json');
+        self::assertSame(1, $this->Console(['config:init', '--file=' . $this->Root . '/absent.json', '--execute'])[0]);
+        self::assertSame(2, $this->Console(['config:init', '--file=', '--execute'])[0]);
+        file_put_contents($Preferred, '{invalid');
+        self::assertSame(1, $this->Console(['config:init', '--execute'])[0]);
+        self::assertDirectoryDoesNotExist($Bootstrap->Path);
     }
 
     public function testMysqlStoresAndReloadsCompleteConfiguration(): void
